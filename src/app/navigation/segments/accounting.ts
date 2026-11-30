@@ -55,21 +55,36 @@ export const accounting: NavigationTree = {
       title: "Journal Entries",
       path: "/accounting/journal-entries",
     },
-
+    { id: "divider-implement", type: "divider" },
+    {
+      id: "ledgerreport-label",
+      type: "title",
+      title: "Ledger Report",
+    },
     {
       id: "ledgerreport",
-      type: "collapse",
+      type: "item",
       title: "Ledger Report",
       path: "/accounting/ledgerdetails/ledgerreport",
-      icon: "ledgerreport",
-      childs: [
-        {
-          id: "ledgerreport",
-          type: "item",
-          title: "Ledger Report",
-          path: "/accounting/ledgerdetails/ledgerreport",
-        },
-      ],
+    },
+
+    { id: "divider-implement", type: "divider" },
+    {
+      id: "bookregister-label",
+      type: "title",
+      title: "Book Register",
+    },
+    {
+      id: "bookregister",
+      type: "item",
+      title: "Cash Book",
+      path: "/bookregister/cashbook",
+    },
+    {
+      id: "bookregister",
+      type: "item",
+      title: "Bank Book",
+      path: "/bookregister/bankbook",
     },
   ],
 };

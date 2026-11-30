@@ -174,34 +174,45 @@ export const master: NavigationTree = {
     { id: "divider-usermaster", type: "divider" },
     // Goods Control Master section
     {
-      id: "goodscontrol-label",
+      id: "implement-label",
       type: "title",
-      title: "Goods Control Master",
-    },
-    {
-      id: "tractorinventory",
-      type: "item",
-      title: "Tractor Inventory",
-      path: "/goodscontrol/tractorinventory",
-    },
-    {
-      id: "accessoriesinventory",
-      type: "item",
-      title: "Accessories Inventory",
-      path: "/goodscontrol/accessoriesinventory",
-    },
-
-    {
-      id: "sparepartinventory",
-      type: "item",
-      title: "Spareparts Inventory",
-      path: "/goodscontrol/sparepartsinventory",
+      title: "Implement Master",
     },
      {
-      id: "implementinventory",
+      id: "implementcategory",
       type: "item",
-      title: "Implement Inventory",
-      path: "/goodscontrol/implementinventory",
+      title: "Category",
+      path: "/implement/implementcategory",
+    },
+    {
+      id: "implementbrand",
+      type: "item",
+      title: "Brand",
+      path: "/implement/implementbrand",
+    },
+    {
+      id: "implementmodel",
+      type: "item",
+      title: "Model",
+      path: "/implement/implementmodel",
+    },
+    {
+      id: "implementvariant",
+      type: "item",
+      title: "Variant",
+      path: "/implement/implementvariant",
+    },
+    {
+      id: "implementcolour",
+      type: "item",
+      title: "Colour",
+      path: "/implement/implementcolour",
+    },
+     {
+      id: "createimplement",
+      type: "item",
+      title: "Create Implement",
+      path: "/implement/createimplement",
     },
   ],
 };
