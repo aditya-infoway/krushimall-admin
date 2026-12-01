@@ -63,6 +63,7 @@ export default function General() {
     { value: "ACCESSORIES_INVOICE", label: "ACCESSORIES_INVOICE" },
     { value: "SPARE_PARTS_PURCHASE", label: "SPAREPARTS PURCHASE" },
     { value: "IMPLEMENT_PURCHASE", label: "IMPLEMENT PURCHASE" },
+      { value: "IMPLEMENT_QUOTATION", label: "IMPLEMENT QUOTATION" },
   ];
 
   useEffect(() => {

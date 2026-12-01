@@ -245,6 +245,62 @@ const protectedRoutes: RouteObject = {
                 ).default,
               }),
             },
+            {
+              path: "implement/Followup/:id",
+              lazy: async () => ({
+                Component: (
+                  await import("@/app/pages/leadmaster/implementleadbuilder/followup")
+                ).default,
+              }),
+            },
+            {
+              path: "implement/followups/history/:id",
+              lazy: async () => ({
+                Component: (
+                  await import("@/app/pages/leadmaster/implementleadbuilder/followuphistory")
+                ).default,
+              }),
+            },
+            {
+              path: "implement/quotation/edit/:id",
+              lazy: async () => ({
+                Component: (
+                  await import("@/app/pages/leadmaster/implementleadbuilder/implementquotationedit")
+                ).default,
+              }),
+            },
+            {
+              path: "implement/quotationhistory",
+              lazy: async () => ({
+                Component: (
+                  await import("@/app/pages/leadmaster/implementleadbuilder/implementQuotationHistory")
+                ).default,
+              }),
+            },
+            {
+              path: "implement/quotationhistory/:id",
+              lazy: async () => ({
+                Component: (
+                  await import("@/app/pages/leadmaster/implementleadbuilder/impQuotationHistoryDetails")
+                ).default,
+              }),
+            },
+            {
+              path: "implement/testdrivehistory",
+              lazy: async () => ({
+                Component: (
+                  await import("@/app/pages/leadmaster/implementleadbuilder/implementtextdrivehistory")
+                ).default,
+              }),
+            },
+            {
+              path: "implement/testdrivehistory/:id",
+              lazy: async () => ({
+                Component: (
+                  await import("@/app/pages/leadmaster/implementleadbuilder/imptextdrivehistoryDetails")
+                ).default,
+              }),
+            },
           ],
         },
 

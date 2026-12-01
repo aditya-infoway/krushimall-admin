@@ -378,35 +378,41 @@ const LedgerDetails: React.FC = () => {
       </div>
       {/* Table */}
       <div className="dark:bg-dark-700 dark:border-dark-600 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="dark:bg-dark-600 bg-gray-50">
+        <div
+          className="w-full overflow-x-auto overscroll-x-contain"
+          style={{
+            WebkitOverflowScrolling: "touch",
+            touchAction: "pan-x pan-y",
+          }}
+        >
+          <table className="w-full min-w-275 text-sm">
+            <thead className="dark:bg-primary-500 bg-primary-500 text-white">
               <tr className="whitespace-nowrap">
-                <th className="px-4 py-3 text-left text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400">
+                <th className="border border-gray-300 px-4 py-3 text-left text-xs font-semibold tracking-wider uppercase">
                   #
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400">
+                <th className="border border-gray-300 px-4 py-3 text-left text-xs font-semibold tracking-wider uppercase">
                   Date
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400">
+                <th className="border border-gray-300 px-4 py-3 text-left text-xs font-semibold tracking-wider uppercase">
                   Bill No
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400">
+                <th className="border border-gray-300 px-4 py-3 text-left text-xs font-semibold tracking-wider uppercase">
                   Voucher
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400">
+                <th className="border border-gray-300 px-4 py-3 text-left text-xs font-semibold tracking-wider uppercase">
                   Type
                 </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400">
+                <th className="border border-gray-300 px-4 py-3 text-left text-xs font-semibold tracking-wider uppercase">
                   Particulars
                 </th>
-                <th className="px-4 py-3 text-right text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400">
+                <th className="border border-gray-300 px-4 py-3 text-left text-xs font-semibold tracking-wider uppercase">
                   Debit
                 </th>
-                <th className="px-4 py-3 text-right text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400">
+                <th className="border border-gray-300 px-4 py-3 text-left text-xs font-semibold tracking-wider uppercase">
                   Credit
                 </th>
-                <th className="px-4 py-3 text-right text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400">
+                <th className="border border-gray-300 px-4 py-3 text-left text-xs font-semibold tracking-wider uppercase">
                   Balance
                 </th>
               </tr>
@@ -417,33 +423,33 @@ const LedgerDetails: React.FC = () => {
                   key={`${item.voucherNo}-${item.type}-${startIndex + index}`}
                   className="dark:hover:bg-dark-600 whitespace-nowrap transition-colors hover:bg-gray-50"
                 >
-                  <td className="px-4 py-3 text-gray-700 dark:text-gray-300">
+                  <td className="border border-gray-300 px-4 py-3 text-gray-700 dark:text-gray-300">
                     {startIndex + index + 1}
                   </td>
-                  <td className="px-4 py-3 text-gray-700 dark:text-gray-300">
+                  <td className="border border-gray-300 px-4 py-3 text-gray-700 dark:text-gray-300">
                     {item.date
                       ? new Date(item.date).toLocaleDateString("en-GB")
                       : "-"}
                   </td>
-                  <td className="px-4 py-3 text-gray-700 dark:text-gray-300">
+                  <td className="border border-gray-300 px-4 py-3 text-gray-700 dark:text-gray-300">
                     {item.billNo}
                   </td>
-                  <td className="px-4 py-3 text-gray-700 dark:text-gray-300">
+                  <td className="border border-gray-300 px-4 py-3 text-gray-700 dark:text-gray-300">
                     {item.voucherNo}
                   </td>
-                  <td className="px-4 py-3 text-gray-700 dark:text-gray-300">
+                  <td className="border border-gray-300 px-4 py-3 text-gray-700 dark:text-gray-300">
                     {item.type}
                   </td>
-                  <td className="px-4 py-3 text-gray-700 dark:text-gray-300">
-                    {item.particulars}
-                  </td>
-                  <td className="px-4 py-3 text-right text-gray-700 dark:text-gray-300">
+                 <td className="w-[280px] max-w-[280px] whitespace-normal break-words border border-gray-300 px-4 py-3 text-gray-700 dark:text-gray-300">
+  {item.particulars}
+</td>
+                  <td className="border border-gray-300 px-4 py-3 text-left text-gray-700 dark:text-gray-300">
                     {item.debit.toFixed(2)}
                   </td>
-                  <td className="px-4 py-3 text-right text-gray-700 dark:text-gray-300">
+                  <td className="border border-gray-300 px-4 py-3 text-left text-gray-700 dark:text-gray-300">
                     {item.credit === 0 ? "—" : item.credit.toFixed(2)}
                   </td>
-                  <td className="px-4 py-3 text-right font-medium text-gray-900 dark:text-white">
+                  <td className="border border-gray-300 px-4 py-3 text-left font-medium text-gray-900 dark:text-white">
                     {formatBalance(item.balance)}
                   </td>
                 </tr>
@@ -508,7 +514,7 @@ const LedgerDetails: React.FC = () => {
                     leaveTo="transform opacity-0 scale-95"
                   >
                     <MenuItems
-                     anchor="bottom start"
+                      anchor="bottom start"
                       className="dark:bg-dark-700 dark:border-dark-600 z-200 w-20 space-y-0.5 rounded-lg border border-gray-200 bg-white p-1 shadow-xl ring-1 ring-black/5 [--anchor-gap:6px] focus:outline-none"
                     >
                       {entriesOptions.map((opt) => (

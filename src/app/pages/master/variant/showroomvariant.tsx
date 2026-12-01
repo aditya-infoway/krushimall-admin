@@ -1105,7 +1105,7 @@ useEffect(() => {
                   <Td className="max-w-[240px] min-w-[250px] !whitespace-normal break-words py-4 font-medium text-gray-900 dark:text-gray-400">
                     {item.variantName}
                   </Td>
-                  <Td className="max-w-[200px] min-w-[140px] !whitespace-normal break-words py-4 font-medium text-gray-900 dark:text-gray-400">
+                  <Td className="max-w-[250px] min-w-60 !whitespace-normal break-words py-4 font-medium text-gray-900 dark:text-gray-400">
                     {item.model}
                   </Td>
                   <Td className="py-4 font-medium text-gray-900 dark:text-gray-400">

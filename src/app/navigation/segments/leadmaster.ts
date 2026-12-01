@@ -7,18 +7,25 @@ export const leadmaster: NavigationTree = {
   icon: "leadbuilder",
   path: "/leadmaster",
   childs: [
+    { id: "divider-implement", type: "divider" },
+    // Goods Control Master section
+    {
+      id: "Tractor-label",
+      type: "title",
+      title: "Tractor Lead",
+    },
     {
       id: "leadbuilder",
       type: "item",
-      title: "Lead Builder Report",
+      title: "New Tractor Lead",
       path: "/leadmaster/leadbuilder",
     },
-     {
-      id: "leadbuilder",
-      type: "item",
-      title: "Implement Lead Builder",
-      path: "/leadmaster/implementleadbuilder",
-    },
+    // {
+    //   id: "leadbuilder",
+    //   type: "item",
+    //   title: "New Implement Lead",
+    //   path: "/leadmaster/implementleadbuilder",
+    // },
     {
       id: "Quatationhistory",
       type: "item",
@@ -36,12 +43,38 @@ export const leadmaster: NavigationTree = {
     { id: "divider-implement", type: "divider" },
     // Goods Control Master section
     {
+      id: "implement-label",
+      type: "title",
+      title: "Implement Lead",
+    },
+    {
+      id: "leadbuilder",
+      type: "item",
+      title: "New Implement Lead",
+      path: "/leadmaster/implementleadbuilder",
+    },
+    {
+      id: "implement-quotationhistory",
+      type: "item",
+      title: "Quotation History",
+      path: "/leadmaster/implement/quotationhistory",
+    },
+    {
+      id: "implement-testdrivehistory",
+      type: "item",
+      title: "Testdrive History",
+      path: "/leadmaster/implement/testdrivehistory",
+    },
+
+    { id: "divider-implement", type: "divider" },
+    // Goods Control Master section
+    {
       id: "followups-label",
       type: "title",
       title: "Follow-ups",
     },
 
-  {
+    {
       id: "todayfollowups",
       type: "item",
       title: "Today Followups",
