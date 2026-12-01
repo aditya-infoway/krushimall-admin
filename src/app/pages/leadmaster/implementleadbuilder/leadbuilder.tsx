@@ -27,16 +27,15 @@ import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { ConfirmModal } from "@/components/shared/ConfirmModal";
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
-
+import { ImplementTestDriveModal } from "./testdrive";
+import { PaymentDrawer } from "./payment";
 // Follow-up, Payment, Quotation, Test Drive, Order wagairah abhi tractor `Lead` table
 // ke leadId se chalte hain. Implement lead ki id alag table ki hai, isliye jab tak
 // in sabke implement versions nahi ban jaate, ye buttons band rakhe hain (galat lead
 // pe action na ho). Implement version ready hone par sirf isko `true` kar dena.
 const ACTIONS_READY = false;
 const ACTIONS_HINT = "Implement lead ke liye ye option abhi available nahi hai";
-const lockProps = ACTIONS_READY
-  ? {}
-  : { disabled: true, title: ACTIONS_HINT };
+const lockProps = ACTIONS_READY ? {} : { disabled: true, title: ACTIONS_HINT };
 const lockedCls = "disabled:cursor-not-allowed disabled:opacity-40";
 
 export default function ImplementLeadBuilder() {
@@ -46,12 +45,17 @@ export default function ImplementLeadBuilder() {
   const [showLeadModal, setShowLeadModal] = useState(false);
   const [leadData, setLeadData] = useState<any[]>([]);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [showTestDriveModal, setShowTestDriveModal] = useState(false);
+  const [testDriveLead, setTestDriveLead] = useState<any>(null);
   const [confirmState, setConfirmState] = useState<
     "pending" | "success" | "error"
   >("pending");
   const [confirmLoading, setConfirmLoading] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
-
+  const [showPaymentDrawer, setShowPaymentDrawer] = useState(false);
+  const [selectedPaymentLeadId, setSelectedPaymentLeadId] = useState<
+    number | undefined
+  >(undefined);
   const navigate = useNavigate();
 
   // Filter leads based on search
@@ -128,7 +132,10 @@ export default function ImplementLeadBuilder() {
       setConfirmLoading(false);
     }
   };
-
+  const handleTestDrive = (lead: any) => {
+    setTestDriveLead(lead);
+    setShowTestDriveModal(true);
+  };
   // ─── Action handlers (ACTIONS_READY = true hone par chalenge) ───────────
   const handleFollowUp = (id: number) => {
     navigate(`/leadmaster/implement/Followup/${id}`);
@@ -147,7 +154,10 @@ export default function ImplementLeadBuilder() {
   };
 
   const handleOrderBill = (id: number) => {
-    window.open(`${getBaseUrl()}/api/implement-leads/${id}/Quotation`, "_blank");
+    window.open(
+      `${getBaseUrl()}/api/implement-leads/${id}/Quotation`,
+      "_blank",
+    );
   };
 
   const handleDeliveryChallan = (leadId: number) => {
@@ -160,7 +170,10 @@ export default function ImplementLeadBuilder() {
   const handleEditQuotation = (id: number) => {
     navigate(`/leadmaster/implement/quotation/edit/${id}`);
   };
-
+  const handlePayment = (id: number) => {
+    setSelectedPaymentLeadId(id);
+    setShowPaymentDrawer(true);
+  };
   return (
     <div className="relative min-h-screen space-y-6 p-4 pb-28 text-gray-900 md:p-6 dark:text-gray-100">
       {/* Page Header */}
@@ -304,48 +317,38 @@ export default function ImplementLeadBuilder() {
                   <Td>
                     <div className="flex w-full flex-col gap-1.5">
                       <button
-                        {...lockProps}
+                        type="button"
                         onClick={() => handleFollowUp(lead.id)}
-                        className={`w-full cursor-pointer rounded-full border border-red-500 py-0.5 text-[12px] text-red-600 ${lockedCls}`}
+                        className="w-full cursor-pointer rounded-full border border-red-500 py-0.5 text-[12px] text-red-600"
                       >
                         Follow-up
                       </button>
                       <button
-                        {...lockProps}
-                        className={`w-full cursor-pointer rounded-full border border-green-500 py-0.5 text-[12px] text-green-600 ${lockedCls}`}
+                        type="button"
+                        onClick={() => handlePayment(lead.id)}
+                        className="w-full cursor-pointer rounded-full border border-green-500 py-0.5 text-[12px] text-green-600"
                       >
                         Payment
                       </button>
                       <div className="flex items-center gap-2">
                         <button
-                          {...lockProps}
+                          type="button"
                           onClick={() => handleOrderBill(lead.id)}
-                          className={`flex-1 cursor-pointer rounded-full border border-yellow-500 px-2 py-1 text-[12px] text-yellow-600 hover:bg-yellow-50 dark:hover:bg-yellow-900/20 ${lockedCls}`}
+                          className="flex-1 cursor-pointer rounded-full border border-yellow-500 px-2 py-1 text-[12px] text-yellow-600 hover:bg-yellow-50 dark:hover:bg-yellow-900/20"
                         >
                           Send Quotation
                         </button>
                         <button
                           onClick={() => handleEditQuotation(lead.id)}
-                          disabled={!ACTIONS_READY || !!lead.order}
-                          className={`flex h-7 w-7 items-center justify-center rounded border ${
-                            !ACTIONS_READY || lead.order
-                              ? "dark:border-dark-500 dark:bg-dark-600 dark:text-dark-300 cursor-not-allowed border-gray-300 bg-gray-300 text-gray-500"
-                              : "cursor-pointer border-blue-500 text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20"
-                          }`}
-                          title={
-                            !ACTIONS_READY
-                              ? ACTIONS_HINT
-                              : lead.order
-                                ? "Quotation cannot be edited after Order is created"
-                                : "Edit Quotation"
-                          }
+                          className="flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-blue-500 text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20"
+                          title="Edit Quotation"
                         >
                           <PencilSquareIcon className="h-3 w-3" />
                         </button>
                       </div>
                       <button
-                        {...lockProps}
-                        className={`w-full cursor-pointer rounded-full border border-red-500 py-0.5 text-[12px] text-red-600 ${lockedCls}`}
+                        onClick={() => handleTestDrive(lead)}
+                        className="w-full cursor-pointer rounded-full border border-red-500 py-0.5 text-[12px] text-red-600"
                       >
                         Test Drive
                       </button>
@@ -452,11 +455,21 @@ export default function ImplementLeadBuilder() {
                         <span className="w-14 shrink-0 font-medium text-gray-600 dark:text-gray-400">
                           Payment:
                         </span>
-                        <span
-                          className={`rounded-full px-2 py-0.5 font-semibold text-white ${lead.payment === "Paid" ? "bg-green-500" : "bg-yellow-500"}`}
-                        >
-                          {lead.payment}
-                        </span>
+                        {(() => {
+                          const paid =
+                            Number(lead.quotationAmount) > 0 &&
+                            Number(lead.totalReceived) >=
+                              Number(lead.quotationAmount);
+                          return (
+                            <span
+                              className={`rounded-full px-2 py-0.5 font-semibold text-white ${
+                                paid ? "bg-green-500" : "bg-yellow-500"
+                              }`}
+                            >
+                              {paid ? "Paid" : "Pending"}
+                            </span>
+                          );
+                        })()}
                       </div>
                       <div className="flex items-center gap-3 text-[12px]">
                         <span className="w-14 shrink-0 font-medium text-gray-600 dark:text-gray-400">
@@ -653,7 +666,27 @@ export default function ImplementLeadBuilder() {
         onClose={() => setShowLeadModal(false)}
         onSuccess={fetchLeads}
       />
-
+      <ImplementTestDriveModal
+        isOpen={showTestDriveModal}
+        onClose={() => {
+          setShowTestDriveModal(false);
+          setTestDriveLead(null);
+        }}
+        lead={testDriveLead}
+        onSuccess={fetchLeads}
+      />
+      <PaymentDrawer
+        isOpen={showPaymentDrawer}
+        onClose={() => {
+          setShowPaymentDrawer(false);
+          setSelectedPaymentLeadId(undefined);
+        }}
+        leadId={selectedPaymentLeadId}
+        customerName={
+          leadData.find((lead) => lead.id === selectedPaymentLeadId)?.customer
+            ?.accountName
+        }
+      />
       {/* Confirmation Modal */}
       <ConfirmModal
         show={showConfirmModal}

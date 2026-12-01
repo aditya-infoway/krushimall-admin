@@ -971,11 +971,11 @@ function LeadInfoStep({
   );
 }
 
-const customerTypeOptions = [
-  { label: "Agriculture", value: "Agriculture" },
-  { label: "Agriculture with family", value: "AgricultureFamily" },
-  { label: "Commercial", value: "Commercial" },
-];
+// const customerTypeOptions = [
+//   { label: "Agriculture", value: "Agriculture" },
+//   { label: "Agriculture with family", value: "AgricultureFamily" },
+//   { label: "Commercial", value: "Commercial" },
+// ];
 
 // ─── Review Lead Summary Step ──────────────────────────────────────────────
 function ReviewLeadSummaryStep({
@@ -1016,8 +1016,7 @@ function ReviewLeadSummaryStep({
     if (!form.enquirySource)
       newErrors.enquirySource = "Enquiry Source is required";
     if (!form.bookingDate) newErrors.bookingDate = "Booking Date is required";
-    if (!form.customerType)
-      newErrors.customerType = "Customer Type is required";
+
     if (!form.followUpDate)
       newErrors.followUpDate = "Follow Up Date is required";
     if (!form.enquiryStatus)
@@ -1330,7 +1329,7 @@ function ReviewLeadSummaryStep({
           )}
         </div>
         {/* Customer Type */}
-        <div className="flex flex-col gap-1">
+        {/* <div className="flex flex-col gap-1">
           <label className="dark:text-dark-200 text-sm font-medium text-gray-700">
             Customer Type <span className="text-red-500">*</span>
           </label>
@@ -1352,7 +1351,7 @@ function ReviewLeadSummaryStep({
               {errors.customerType}
             </span>
           )}
-        </div>
+        </div> */}
       </div>
 
       {/* Middle 2-Column Grid */}

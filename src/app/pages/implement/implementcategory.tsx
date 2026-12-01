@@ -303,7 +303,7 @@ const ImplementCategory = () => {
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-xl font-semibold text-gray-900 md:text-2xl dark:text-white">
-             Category
+           Implement  Category
           </h1>
           <p className="dark:text-dark-300 mt-1 text-sm text-gray-500">
             Manage all categories from here
@@ -346,7 +346,7 @@ const ImplementCategory = () => {
             className="whitespace-nowrap"
           >
             <PlusIcon className="mr-1.5 size-4.5" />
-            Add Category
+            Add Implement Category
           </Button>
         </div>
       </div>
@@ -754,8 +754,8 @@ const ImplementCategory = () => {
                 <div className="bg-primary-600 dark:bg-primary-700 flex items-center justify-between px-4 py-3 sm:px-5 sm:py-4">
                   <h2 className="text-base font-semibold text-white sm:text-lg">
                     {editId !== null
-                      ? "Edit  Category"
-                      : "Add  Category"}
+                      ? "Edit Implement Category"
+                      : "Add Implement Category"}
                   </h2>
                   <Button
                     onClick={() => setShowDrawer(false)}

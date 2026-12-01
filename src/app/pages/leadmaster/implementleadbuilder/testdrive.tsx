@@ -8,10 +8,12 @@ import apiHelper from "@/utils/apiHelper";
 import { toast } from "sonner";
 import { useForm, Controller } from "react-hook-form";
 
-interface TestDriveFormData {
-  modelId: number | null;
-  showroomVariantId: number | null;
-  colourId: number | null;
+interface ImplementTestDriveFormData {
+  implementCategoryId: number | null;
+  implementBrandId: number | null;
+  implementModelId: number | null;
+  implementVariantId: number | null;
+  implementColourId: number | null;
   testDriveDate: string;
   testDriveFromTime: string;
   testDriveToTime: string;
@@ -23,10 +25,11 @@ interface TestDriveFormData {
   placeOfTestDrive: "Dealership" | "Other Place";
 }
 
-interface TestDriveModalProps {
+interface ImplementTestDriveModalProps {
   isOpen: boolean;
   onClose: () => void;
-  leadId?: number;
+  // Implement lead (id + uske implement selections se form prefill hota hai)
+  lead?: any;
   onSuccess?: () => void;
 }
 
@@ -43,20 +46,44 @@ const placeOptions = [
   { id: "Other Place", name: "Other Place" },
 ];
 
-export function TestDriveModal({
+const unwrapList = (res: any): any[] => {
+  const data = res?.data?.data || res?.data || res;
+  return Array.isArray(data) ? data : [];
+};
+
+const emptyValues: ImplementTestDriveFormData = {
+  implementCategoryId: null,
+  implementBrandId: null,
+  implementModelId: null,
+  implementVariantId: null,
+  implementColourId: null,
+  testDriveDate: "",
+  testDriveFromTime: "",
+  testDriveToTime: "",
+  duration: "",
+  vehicleSpeedometerRunning: "",
+  licenceNo: "",
+  feedback: "",
+  remarks: "",
+  placeOfTestDrive: "Dealership",
+};
+
+export function ImplementTestDriveModal({
   isOpen,
   onClose,
-  leadId,
+  lead,
   onSuccess,
-}: TestDriveModalProps) {
-  const [models, setModels] = useState<any[]>([]);
-  const [variants, setVariants] = useState<any[]>([]);
-  const [colors, setColors] = useState<any[]>([]);
-  const [filteredVariants, setFilteredVariants] = useState<any[]>([]);
-  const [filteredColors, setFilteredColors] = useState<any[]>([]);
+}: ImplementTestDriveModalProps) {
+  const leadId: number | undefined = lead?.id;
+
+  // Implement masters (sirf ACTIVE)
+  const [categories, setCategories] = useState<any[]>([]);
+  const [brands, setBrands] = useState<any[]>([]);
+  const [implementModels, setImplementModels] = useState<any[]>([]);
+  const [implementVariants, setImplementVariants] = useState<any[]>([]);
+  const [implementColours, setImplementColours] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // React Hook Form implementation
   const {
     register,
     handleSubmit,
@@ -65,32 +92,45 @@ export function TestDriveModal({
     reset,
     watch,
     formState: { errors },
-  } = useForm<TestDriveFormData>({
-    defaultValues: {
-      modelId: null,
-      showroomVariantId: null,
-      colourId: null,
-      testDriveDate: "",
-      testDriveFromTime: "",
-      testDriveToTime: "",
-      duration: "",
-      vehicleSpeedometerRunning: "",
-      licenceNo: "",
-      feedback: "",
-      remarks: "",
-      placeOfTestDrive: "Dealership",
-    },
+  } = useForm<ImplementTestDriveFormData>({
+    defaultValues: emptyValues,
   });
 
-  // Watch values for dependent dropdowns
-  const formModelId = watch("modelId");
-  const formVariantId = watch("showroomVariantId");
+  // Cascading ke liye watch
+  const formCategoryId = watch("implementCategoryId");
+  const formBrandId = watch("implementBrandId");
+  const formModelId = watch("implementModelId");
+  const formVariantId = watch("implementVariantId");
+
+  // ─── Cascading options (Category > Brand > Model > Variant > Colour) ────
+  const categoryOptions = categories.map((c: any) => ({
+    id: c.id,
+    name: c.categoryName,
+  }));
+
+  const brandOptions = brands
+    .filter((b: any) => Number(b.categoryId) === Number(formCategoryId))
+    .map((b: any) => ({ id: b.id, name: b.brandName }));
+
+  const modelOptions = implementModels
+    .filter((m: any) => Number(m.brandId) === Number(formBrandId))
+    .map((m: any) => ({ id: m.id, name: m.modelName }));
+
+  const variantOptions = implementVariants
+    .filter((v: any) => Number(v.modelId) === Number(formModelId))
+    .map((v: any) => ({ id: v.id, name: v.variantName }));
+
+  const colourOptions = implementColours
+    .filter((c: any) => Number(c.variantId) === Number(formVariantId))
+    .map((c: any) => ({ id: c.id, name: c.colourName }));
 
   // Form validation rules
   const validationRules = {
-    modelId: { required: "Model is required" },
-    showroomVariantId: { required: "Variant is required" },
-    colourId: { required: "Colour is required" },
+    implementCategoryId: { required: "Category is required" },
+    implementBrandId: { required: "Brand is required" },
+    implementModelId: { required: "Model is required" },
+    implementVariantId: { required: "Variant is required" },
+    implementColourId: { required: "Colour is required" },
     testDriveDate: { required: "Test Drive Date is required" },
     testDriveFromTime: { required: "From Time is required" },
     testDriveToTime: { required: "To Time is required" },
@@ -102,138 +142,97 @@ export function TestDriveModal({
     },
   };
 
-  // Fetch dropdown data
+  const fetchImplementMasters = async () => {
+    try {
+      const [catRes, brandRes, modelRes, variantRes, colourRes] =
+        await Promise.all([
+          apiHelper.get("/implement-category"),
+          apiHelper.get("/implement-brand"),
+          apiHelper.get("/implement-model"),
+          apiHelper.get("/implement-variant"),
+          apiHelper.get("/implement-colour"),
+        ]);
+
+      const active = (res: any) =>
+        unwrapList(res).filter((item: any) => item.status === "ACTIVE");
+
+      setCategories(active(catRes));
+      setBrands(active(brandRes));
+      setImplementModels(active(modelRes));
+      setImplementVariants(active(variantRes));
+      setImplementColours(active(colourRes));
+    } catch (error) {
+      console.error("Error fetching implement masters:", error);
+    }
+  };
+
+  // Modal khulte hi masters laao aur form reset karo.
+  // Lead me jo implement select tha wahi prefill ho jata hai (badal sakte ho).
   useEffect(() => {
     if (isOpen) {
-      fetchVariants();
-      fetchModels();
-      fetchColors();
-      // Reset form when modal opens
+      fetchImplementMasters();
       reset({
-        modelId: null,
-        showroomVariantId: null,
-        colourId: null,
-        testDriveDate: "",
-        testDriveFromTime: "",
-        testDriveToTime: "",
-        duration: "",
-        vehicleSpeedometerRunning: "",
-        licenceNo: "",
-        feedback: "",
-        remarks: "",
-        placeOfTestDrive: "Dealership",
+        ...emptyValues,
+        implementCategoryId: lead?.implementCategoryId ?? null,
+        implementBrandId: lead?.implementBrandId ?? null,
+        implementModelId: lead?.implementModelId ?? null,
+        implementVariantId: lead?.implementVariantId ?? null,
+        implementColourId: lead?.implementColourId ?? null,
       });
-      setFilteredVariants([]);
-      setFilteredColors([]);
     }
-  }, [isOpen, reset]);
+  }, [isOpen, lead, reset]);
 
-  const fetchModels = async () => {
-    try {
-      const res = await apiHelper.get("/model");
-      const data = Array.isArray(res.data) ? res.data : [];
-      setModels(
-        data.map((item: any) => ({
-          id: item.id,
-          name: item.modelName,
-        })),
-      );
-    } catch (error) {
-      console.error("Error fetching models:", error);
-    }
+  // Upar wala badle to neeche wale reset
+  const handleCategoryChange = (opt: any) => {
+    setValue("implementCategoryId", opt?.id || null, { shouldValidate: true });
+    setValue("implementBrandId", null);
+    setValue("implementModelId", null);
+    setValue("implementVariantId", null);
+    setValue("implementColourId", null);
   };
 
-  const fetchVariants = async () => {
-    const res = await apiHelper.get("/showroom-variant");
-
-    const data = Array.isArray(res.data?.data)
-      ? res.data.data
-      : Array.isArray(res.data)
-        ? res.data
-        : [];
-
-    setVariants(data);
+  const handleBrandChange = (opt: any) => {
+    setValue("implementBrandId", opt?.id || null, { shouldValidate: true });
+    setValue("implementModelId", null);
+    setValue("implementVariantId", null);
+    setValue("implementColourId", null);
   };
 
-  const fetchColors = async () => {
-    try {
-      const res = await apiHelper.get("/colours");
-      const data = Array.isArray(res.data) ? res.data : [];
-      setColors(
-        data.map((item: any) => ({
-          id: item.id,
-          name: item.colourName,
-          showroomVariantId: item.showroomVariantId,
-        })),
-      );
-    } catch (error) {
-      console.error("Error fetching colors:", error);
-    }
+  const handleModelChange = (opt: any) => {
+    setValue("implementModelId", opt?.id || null, { shouldValidate: true });
+    setValue("implementVariantId", null);
+    setValue("implementColourId", null);
   };
 
-  // Handle Model Change
-  const handleModelChange = (selectedOption: any) => {
-    const modelId = selectedOption?.id || null;
-
-    setValue("modelId", modelId);
-    setValue("showroomVariantId", null);
-    setValue("colourId", null);
-
-    if (modelId) {
-      const filtered = variants.filter(
-        (v: any) => Number(v.modelId) === Number(modelId),
-      );
-
-      setFilteredVariants(
-        filtered.map((item: any) => ({
-          id: item.id,
-          name: item.variantName,
-          modelId: item.modelId,
-        })),
-      );
-
-      setFilteredColors([]);
-    } else {
-      setFilteredVariants([]);
-      setFilteredColors([]);
-    }
+  const handleVariantChange = (opt: any) => {
+    setValue("implementVariantId", opt?.id || null, { shouldValidate: true });
+    setValue("implementColourId", null);
   };
 
-  // Handle Variant Change
-  const handleVariantChange = (selectedOption: any) => {
-    const variantId = selectedOption?.id || null;
-    setValue("showroomVariantId", variantId);
-    setValue("colourId", null);
-
-    if (variantId) {
-      const filtered = colors.filter(
-        (c: any) => Number(c.showroomVariantId) === Number(variantId),
-      );
-      setFilteredColors(filtered);
-    } else {
-      setFilteredColors([]);
-    }
+  const handleColourChange = (opt: any) => {
+    setValue("implementColourId", opt?.id || null, { shouldValidate: true });
   };
 
-  // Handle Color Change
-  const handleColorChange = (selectedOption: any) => {
-    setValue("colourId", selectedOption?.id || null);
-  };
-
-  // Handle Feedback Change
-  const handleFeedbackChange = (selectedOption: any) => {
-    setValue("feedback", selectedOption?.id || "");
+  const handleFeedbackChange = (opt: any) => {
+    setValue("feedback", opt?.id || "", { shouldValidate: true });
   };
 
   // Form submission
-  const onFormSubmit = async (data: TestDriveFormData) => {
+  const onFormSubmit = async (data: ImplementTestDriveFormData) => {
+    if (!leadId) {
+      toast.error("Implement lead not selected");
+      return;
+    }
+
     setLoading(true);
     try {
       const payload = {
-        leadId: leadId,
-        modelId: data.modelId,
-        showroomVariantId: data.showroomVariantId,
-        colourId: data.colourId,
+        implementLeadId: leadId,
+        implementCategoryId: data.implementCategoryId,
+        implementBrandId: data.implementBrandId,
+        implementModelId: data.implementModelId,
+        implementVariantId: data.implementVariantId,
+        implementColourId: data.implementColourId,
         testDriveDate: data.testDriveDate,
         testDriveFromTime: data.testDriveFromTime,
         testDriveToTime: data.testDriveToTime,
@@ -245,13 +244,13 @@ export function TestDriveModal({
         placeOfTestDrive: data.placeOfTestDrive,
       };
 
-      await apiHelper.post("/test-drives", payload);
+      await apiHelper.post("/implement-test-drives", payload);
 
       toast.success("Test drive added successfully!");
       if (onSuccess) onSuccess();
       onClose();
     } catch (error: any) {
-      console.error("Error submitting test drive:", error);
+      console.error("Error submitting implement test drive:", error);
       toast.error(
         error.response?.data?.message ||
           "Failed to add test drive. Please try again.",
@@ -260,6 +259,13 @@ export function TestDriveModal({
       setLoading(false);
     }
   };
+
+  const inputClass = (hasError: boolean) =>
+    `dark:bg-dark-800 dark:border-dark-500 dark:text-dark-200 rounded-md border px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none ${
+      hasError
+        ? "border-red-500 dark:border-red-500"
+        : "dark:border-dark-500 border-gray-300"
+    }`;
 
   return (
     <Transition show={isOpen} as={Fragment}>
@@ -293,14 +299,13 @@ export function TestDriveModal({
                 <Dialog.Panel className="pointer-events-auto w-screen max-w-2xl">
                   <div className="dark:bg-dark-700 flex h-full flex-col bg-white shadow-xl">
                     {/* Header */}
-                    {/* Header */}
                     <div className="bg-primary-600 dark:bg-primary-700 flex items-center justify-between px-5 py-4">
                       <Dialog.Title className="text-lg font-semibold text-white">
-                        Add Test Drive
+                        Add Implement Test Drive
                       </Dialog.Title>
                       <button
                         onClick={onClose}
-                         className="cursor-pointer rounded-full p-1.5 text-white hover:bg-white/10 hover:text-white focus:bg-white/10 active:bg-white/20"
+                        className="cursor-pointer rounded-full p-1.5 text-white hover:bg-white/10 hover:text-white focus:bg-white/10 active:bg-white/20"
                       >
                         <XMarkIcon className="size-5" />
                       </button>
@@ -313,26 +318,91 @@ export function TestDriveModal({
                       {/* Body */}
                       <div className="flex-1 overflow-y-auto p-4 sm:p-6">
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                          {/* Category */}
+                          <div className="flex flex-col gap-1">
+                            <label className="dark:text-dark-200 text-sm font-medium text-gray-700">
+                              Category <span className="text-red-500">*</span>
+                            </label>
+                            <Controller
+                              name="implementCategoryId"
+                              control={control}
+                              rules={validationRules.implementCategoryId}
+                              render={({ field, fieldState }) => (
+                                <Combobox
+                                  data={categoryOptions}
+                                  displayField="name"
+                                  value={
+                                    categoryOptions.find(
+                                      (o) => o.id === field.value,
+                                    ) || null
+                                  }
+                                  onChange={handleCategoryChange}
+                                  placeholder="Select Category"
+                                  searchFields={["name"]}
+                                  error={fieldState.error?.message}
+                                />
+                              )}
+                            />
+                          </div>
+
+                          {/* Brand */}
+                          <div className="flex flex-col gap-1">
+                            <label className="dark:text-dark-200 text-sm font-medium text-gray-700">
+                              Brand <span className="text-red-500">*</span>
+                            </label>
+                            <Controller
+                              name="implementBrandId"
+                              control={control}
+                              rules={validationRules.implementBrandId}
+                              render={({ field, fieldState }) => (
+                                <Combobox
+                                  data={brandOptions}
+                                  displayField="name"
+                                  value={
+                                    brandOptions.find(
+                                      (o) => o.id === field.value,
+                                    ) || null
+                                  }
+                                  onChange={handleBrandChange}
+                                  placeholder={
+                                    formCategoryId
+                                      ? "Select Brand"
+                                      : "First select category"
+                                  }
+                                  searchFields={["name"]}
+                                  disabled={!formCategoryId}
+                                  error={fieldState.error?.message}
+                                />
+                              )}
+                            />
+                          </div>
+
                           {/* Model */}
                           <div className="flex flex-col gap-1">
                             <label className="dark:text-dark-200 text-sm font-medium text-gray-700">
                               Model <span className="text-red-500">*</span>
                             </label>
                             <Controller
-                              name="modelId"
+                              name="implementModelId"
                               control={control}
-                              rules={validationRules.modelId}
+                              rules={validationRules.implementModelId}
                               render={({ field, fieldState }) => (
                                 <Combobox
-                                  data={models}
+                                  data={modelOptions}
                                   displayField="name"
                                   value={
-                                    models.find((m) => m.id === field.value) ||
-                                    null
+                                    modelOptions.find(
+                                      (o) => o.id === field.value,
+                                    ) || null
                                   }
                                   onChange={handleModelChange}
-                                  placeholder="Select Model"
+                                  placeholder={
+                                    formBrandId
+                                      ? "Select Model"
+                                      : "First select brand"
+                                  }
                                   searchFields={["name"]}
+                                  disabled={!formBrandId}
                                   error={fieldState.error?.message}
                                 />
                               )}
@@ -345,16 +415,16 @@ export function TestDriveModal({
                               Variant <span className="text-red-500">*</span>
                             </label>
                             <Controller
-                              name="showroomVariantId"
+                              name="implementVariantId"
                               control={control}
-                              rules={validationRules.showroomVariantId}
+                              rules={validationRules.implementVariantId}
                               render={({ field, fieldState }) => (
                                 <Combobox
-                                  data={filteredVariants}
+                                  data={variantOptions}
                                   displayField="name"
                                   value={
-                                    filteredVariants.find(
-                                      (v) => v.id === field.value,
+                                    variantOptions.find(
+                                      (o) => o.id === field.value,
                                     ) || null
                                   }
                                   onChange={handleVariantChange}
@@ -364,6 +434,7 @@ export function TestDriveModal({
                                       : "First select model"
                                   }
                                   searchFields={["name"]}
+                                  disabled={!formModelId}
                                   error={fieldState.error?.message}
                                 />
                               )}
@@ -376,25 +447,26 @@ export function TestDriveModal({
                               Colour <span className="text-red-500">*</span>
                             </label>
                             <Controller
-                              name="colourId"
+                              name="implementColourId"
                               control={control}
-                              rules={validationRules.colourId}
+                              rules={validationRules.implementColourId}
                               render={({ field, fieldState }) => (
                                 <Combobox
-                                  data={filteredColors}
+                                  data={colourOptions}
                                   displayField="name"
                                   value={
-                                    filteredColors.find(
-                                      (c) => c.id === field.value,
+                                    colourOptions.find(
+                                      (o) => o.id === field.value,
                                     ) || null
                                   }
-                                  onChange={handleColorChange}
+                                  onChange={handleColourChange}
                                   placeholder={
                                     formVariantId
                                       ? "Select Colour"
                                       : "First select variant"
                                   }
                                   searchFields={["name"]}
+                                  disabled={!formVariantId}
                                   error={fieldState.error?.message}
                                 />
                               )}
@@ -426,12 +498,11 @@ export function TestDriveModal({
                             />
                           </div>
 
-                          {/* Test Drive From Time */}
+                          {/* From Time */}
                           <div className="flex flex-col gap-1">
                             <label className="dark:text-dark-200 text-sm font-medium text-gray-700">
                               From Time <span className="text-red-500">*</span>
                             </label>
-
                             <Controller
                               name="testDriveFromTime"
                               control={control}
@@ -443,7 +514,6 @@ export function TestDriveModal({
                                     onChange={(val) => field.onChange(val)}
                                     placeholder="Select time"
                                   />
-
                                   {fieldState.error && (
                                     <p className="mt-1 text-xs text-red-500">
                                       {fieldState.error.message}
@@ -454,7 +524,7 @@ export function TestDriveModal({
                             />
                           </div>
 
-                          {/* Test Drive To Time */}
+                          {/* To Time */}
                           <div className="flex flex-col gap-1">
                             <label className="dark:text-dark-200 text-sm font-medium text-gray-700">
                               To Time <span className="text-red-500">*</span>
@@ -470,7 +540,6 @@ export function TestDriveModal({
                                     onChange={(val) => field.onChange(val)}
                                     placeholder="Select time"
                                   />
-
                                   {fieldState.error && (
                                     <p className="mt-1 text-xs text-red-500">
                                       {fieldState.error.message}
@@ -493,11 +562,7 @@ export function TestDriveModal({
                                 "duration",
                                 validationRules.duration,
                               )}
-                              className={`dark:bg-dark-800 dark:border-dark-500 dark:text-dark-200 rounded-md border px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none ${
-                                errors.duration
-                                  ? "border-red-500 dark:border-red-500"
-                                  : "dark:border-dark-500 border-gray-300"
-                              }`}
+                              className={inputClass(!!errors.duration)}
                             />
                             {errors.duration && (
                               <span className="text-xs text-red-500">
@@ -509,13 +574,8 @@ export function TestDriveModal({
                           {/* Vehicle Speedometer Running */}
                           <div className="flex flex-col gap-1">
                             <label className="dark:text-dark-200 text-sm font-medium text-gray-700">
-                              <span className="md:hidden">
-                                Vehicle Speedometer
-                              </span>
-                              <span className="hidden md:inline">
-                                Vehicle Speedometer Running{" "}
-                                <span className="text-red-500">*</span>
-                              </span>
+                              Speedometer Running{" "}
+                              <span className="text-red-500">*</span>
                             </label>
                             <input
                               type="text"
@@ -524,11 +584,9 @@ export function TestDriveModal({
                                 "vehicleSpeedometerRunning",
                                 validationRules.vehicleSpeedometerRunning,
                               )}
-                              className={`dark:bg-dark-800 dark:border-dark-500 dark:text-dark-200 rounded-md border px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none ${
-                                errors.vehicleSpeedometerRunning
-                                  ? "border-red-500 dark:border-red-500"
-                                  : "dark:border-dark-500 border-gray-300"
-                              }`}
+                              className={inputClass(
+                                !!errors.vehicleSpeedometerRunning,
+                              )}
                             />
                             {errors.vehicleSpeedometerRunning && (
                               <span className="text-xs text-red-500">
@@ -549,11 +607,7 @@ export function TestDriveModal({
                                 "licenceNo",
                                 validationRules.licenceNo,
                               )}
-                              className={`dark:bg-dark-800 dark:border-dark-500 dark:text-dark-200 rounded-md border px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none ${
-                                errors.licenceNo
-                                  ? "border-red-500 dark:border-red-500"
-                                  : "dark:border-dark-500 border-gray-300"
-                              }`}
+                              className={inputClass(!!errors.licenceNo)}
                             />
                             {errors.licenceNo && (
                               <span className="text-xs text-red-500">

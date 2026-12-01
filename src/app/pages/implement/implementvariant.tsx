@@ -39,6 +39,18 @@ interface ImplementVariantItem {
   category?: { id: number; categoryName: string };
   brand?: { id: number; brandName: string };
   model?: { id: number; modelName: string };
+
+  purPrice?: number;
+  purTaxPercent?: number;
+  exShowroomPrice?: number;
+  exShowroomTaxPercent?: number;
+  insurance?: number;
+  insuranceTaxPercent?: number;
+  rtoType?: string | null;
+  rtoTaxPercent?: number | null;
+  rtoCharge?: number | null;
+  salesPrice?: number;
+
   status: "ACTIVE" | "INACTIVE";
   createdAt: string;
 }
@@ -48,6 +60,14 @@ interface FormValues {
   categoryId: string;
   brandId: string;
   modelId: string;
+  purPrice: string;
+  purTaxPercent: string;
+  exShowroomPrice: string;
+  exShowroomTaxPercent: string;
+  insurance: string;
+  insuranceTaxPercent: string;
+  // "NONE" = RTO select nahi kiya (sales price me add nahi hoga)
+  rtoTaxPercent: string;
   status: "ACTIVE" | "INACTIVE";
 }
 
@@ -71,6 +91,59 @@ const statusFilterOptions = [
   { id: "ACTIVE", name: "Active" },
   { id: "INACTIVE", name: "Inactive" },
 ];
+
+const taxOptions = [
+  { id: "0", name: "0%" },
+  { id: "5", name: "5%" },
+  { id: "12", name: "12%" },
+  { id: "18", name: "18%" },
+  { id: "28", name: "28%" },
+];
+// "NONE" = RTO select nahi kiya (sales price me add nahi hoga)
+const rtoOptions = [{ id: "NONE", name: "Select RTO" }, ...taxOptions];
+// RTO sirf select hota hai. Select karoge to hi sales price me add hoga.
+const rtoTypeOptions = [
+  { id: "NONE", name: "No RTO" },
+  { id: "Agriculture", name: "Agriculture (0%)" },
+  { id: "AgricultureFamily", name: "Agriculture with family (1%)" },
+  { id: "Commercial", name: "Commercial (10%)" },
+];
+
+const RTO_TAX_MAP: Record<string, number> = {
+  Agriculture: 0,
+  AgricultureFamily: 1,
+  Commercial: 10,
+};
+
+const RTO_LABEL: Record<string, string> = {
+  Agriculture: "Agriculture",
+  AgricultureFamily: "Agri + Family",
+  Commercial: "Commercial",
+};
+
+const emptyForm: FormValues = {
+  variantName: "",
+  categoryId: "",
+  brandId: "",
+  modelId: "",
+  purPrice: "",
+  purTaxPercent: "18",
+  exShowroomPrice: "",
+  exShowroomTaxPercent: "18",
+  insurance: "",
+  insuranceTaxPercent: "18",
+  rtoTaxPercent: "NONE",
+  status: "ACTIVE",
+};
+
+// ─── Helpers ──────────────────────────────────────────────────────────────
+const calcWithTax = (price: number, taxPercent: number) =>
+  price + (price * taxPercent) / 100;
+
+const fmtRupee = (v: any) =>
+  v !== null && v !== undefined && v !== "" && !Number.isNaN(Number(v))
+    ? `₹${Number(v).toFixed(2)}`
+    : "-";
 
 // ─── Main Component ──────────────────────────────────────────────────────
 const ImplementVariant = () => {
@@ -101,14 +174,25 @@ const ImplementVariant = () => {
   const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
   const [isBulkDelete, setIsBulkDelete] = useState(false);
 
-  const [formData, setFormData] = useState<FormValues>({
-    variantName: "",
-    categoryId: "",
-    brandId: "",
-    modelId: "",
-    status: "ACTIVE",
-  });
+  const [formData, setFormData] = useState<FormValues>(emptyForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // ─── Price calculation (Purchase price sales price me nahi judta) ───────
+  // Sales = Ex-Showroom(+tax) + Insurance(+tax) + RTO charge (sirf select kiya ho tab)
+  // RTO charge = (Ex-Showroom + uska GST) x RTO type ka %
+  const exWithTax = calcWithTax(
+    Number(formData.exShowroomPrice || 0),
+    Number(formData.exShowroomTaxPercent || 0),
+  );
+  const insWithTax = calcWithTax(
+    Number(formData.insurance || 0),
+    Number(formData.insuranceTaxPercent || 0),
+  );
+  const rtoSelected = formData.rtoTaxPercent !== "NONE";
+  const rtoPercent = rtoSelected ? Number(formData.rtoTaxPercent) : 0;
+  // RTO = (Ex-Showroom + GST) x RTO %
+  const rtoCharge = rtoSelected ? (exWithTax * rtoPercent) / 100 : 0;
+  const salesPrice = exWithTax + insWithTax + rtoCharge;
 
   // ─── Fetch Data ──────────────────────────────────────────────────────
   const getVariants = async () => {
@@ -193,6 +277,12 @@ const ImplementVariant = () => {
     }
   }, [formData.brandId, models]);
 
+  // delete ke baad page khali na rahe
+  useEffect(() => {
+    const pages = Math.ceil(items.length / itemsPerPage);
+    if (currentPage > pages && pages > 0) setCurrentPage(pages);
+  }, [items, currentPage, itemsPerPage]);
+
   // ─── Handlers ───────────────────────────────────────────────────────────
   const handleInputChange = (field: keyof FormValues, value: any) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -205,13 +295,7 @@ const ImplementVariant = () => {
 
   const handleOpenAddDrawer = () => {
     setEditId(null);
-    setFormData({
-      variantName: "",
-      categoryId: "",
-      brandId: "",
-      modelId: "",
-      status: "ACTIVE",
-    });
+    setFormData(emptyForm);
     setErrors({});
     setShowDrawer(true);
   };
@@ -223,8 +307,19 @@ const ImplementVariant = () => {
       categoryId: String(item.categoryId || ""),
       brandId: String(item.brandId || ""),
       modelId: String(item.modelId || ""),
+      purPrice: String(item.purPrice || ""),
+      purTaxPercent: String(item.purTaxPercent ?? "18"),
+      exShowroomPrice: String(item.exShowroomPrice || ""),
+      exShowroomTaxPercent: String(item.exShowroomTaxPercent ?? "18"),
+      insurance: String(item.insurance || ""),
+      insuranceTaxPercent: String(item.insuranceTaxPercent ?? "18"),
+      rtoTaxPercent:
+        item.rtoTaxPercent === null || item.rtoTaxPercent === undefined
+          ? "NONE"
+          : String(item.rtoTaxPercent),
       status: item.status,
     });
+    setErrors({});
     setShowDrawer(true);
   };
 
@@ -285,6 +380,16 @@ const ImplementVariant = () => {
         categoryId: item.categoryId,
         brandId: item.brandId,
         modelId: item.modelId,
+        purPrice: item.purPrice,
+        purTaxPercent: item.purTaxPercent,
+        exShowroomPrice: item.exShowroomPrice,
+        exShowroomTaxPercent: item.exShowroomTaxPercent,
+        insurance: item.insurance,
+        insuranceTaxPercent: item.insuranceTaxPercent,
+        rtoTaxPercent:
+          formData.rtoTaxPercent === "NONE"
+            ? null
+            : Number(formData.rtoTaxPercent),
         status: newStatus,
       });
     } catch (error) {
@@ -300,6 +405,12 @@ const ImplementVariant = () => {
     if (!formData.modelId) newErrors.modelId = "Model is required";
     if (!formData.variantName.trim())
       newErrors.variantName = "Variant Name is required";
+    if (formData.purPrice === "")
+      newErrors.purPrice = "Purchase price is required";
+    if (formData.exShowroomPrice === "")
+      newErrors.exShowroomPrice = "Ex-showroom price is required";
+    if (formData.insurance === "")
+      newErrors.insurance = "Insurance amount is required";
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -313,6 +424,14 @@ const ImplementVariant = () => {
         categoryId: Number(formData.categoryId),
         brandId: Number(formData.brandId),
         modelId: Number(formData.modelId),
+        purPrice: Number(formData.purPrice),
+        purTaxPercent: Number(formData.purTaxPercent),
+        exShowroomPrice: Number(formData.exShowroomPrice),
+        exShowroomTaxPercent: Number(formData.exShowroomTaxPercent),
+        insurance: Number(formData.insurance),
+        insuranceTaxPercent: Number(formData.insuranceTaxPercent),
+        // RTO select nahi kiya to null (sales price me add nahi hoga)
+        rtoTaxPercent: Number(formData.rtoTaxPercent),
         status: formData.status,
       };
 
@@ -387,6 +506,9 @@ const ImplementVariant = () => {
     ).map((name) => ({ id: name as string, name: name as string })),
   ];
 
+  const thCls =
+    "py-3.5 text-xs font-semibold text-gray-500 uppercase dark:text-gray-400 whitespace-nowrap";
+
   return (
     <div className="relative min-h-screen space-y-6 p-4 pb-28 text-gray-900 md:p-6 dark:text-gray-100">
       {/* Header */}
@@ -396,7 +518,7 @@ const ImplementVariant = () => {
             Implement Variant
           </h1>
           <p className="dark:text-dark-300 mt-1 text-sm text-gray-500">
-            Manage implement variants
+            Manage implement variants and pricing
           </p>
         </div>
 
@@ -429,7 +551,7 @@ const ImplementVariant = () => {
             className="bg-primary-600 hover:bg-primary-700 inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-medium whitespace-nowrap text-white transition-colors"
           >
             <Plus className="size-4.5" />
-            Add Variant
+            Add Implement Variant
           </button>
         </div>
       </div>
@@ -499,7 +621,7 @@ const ImplementVariant = () => {
         <div className="overflow-x-auto">
           <Table
             hoverable
-            className="w-full min-w-[1000px] text-left [&_.table-th]:font-semibold"
+            className="w-full min-w-[1500px] text-left [&_.table-th]:font-semibold"
           >
             <THead className="dark:bg-dark-700/60 dark:border-dark-600 border-b border-gray-200 bg-gray-100">
               <Tr>
@@ -510,27 +632,18 @@ const ImplementVariant = () => {
                     onChange={(e: any) => handleSelectAll(e.target.checked)}
                   />
                 </Th>
-                <Th className="py-3.5 text-xs font-semibold text-gray-500 uppercase dark:text-gray-400">
-                  S.No
-                </Th>
-                <Th className="py-3.5 text-xs font-semibold text-gray-500 uppercase dark:text-gray-400">
-                  Variant
-                </Th>
-                <Th className="py-3.5 text-xs font-semibold text-gray-500 uppercase dark:text-gray-400">
-                  Category
-                </Th>
-                <Th className="py-3.5 text-xs font-semibold text-gray-500 uppercase dark:text-gray-400">
-                  Brand
-                </Th>
-                <Th className="py-3.5 text-xs font-semibold text-gray-500 uppercase dark:text-gray-400">
-                  Model
-                </Th>
-                <Th className="py-3.5 text-xs font-semibold text-gray-500 uppercase dark:text-gray-400">
-                  Status
-                </Th>
-                <Th className="py-3.5 text-xs font-semibold text-gray-500 uppercase dark:text-gray-400">
-                  Created
-                </Th>
+                <Th className={thCls}>S.No</Th>
+                <Th className={thCls}>Variant</Th>
+                <Th className={thCls}>Category</Th>
+                <Th className={thCls}>Brand</Th>
+                <Th className={thCls}>Model</Th>
+                <Th className={thCls}>Pur Price</Th>
+                <Th className={thCls}>Ex-Showroom</Th>
+                <Th className={thCls}>Insurance</Th>
+                <Th className={thCls}>RTO</Th>
+                <Th className={thCls}>Sales Price</Th>
+                <Th className={thCls}>Status</Th>
+                <Th className={thCls}>Created</Th>
                 <Th className="w-20 py-3.5 text-center text-xs font-semibold text-gray-500 uppercase dark:text-gray-400">
                   Actions
                 </Th>
@@ -556,12 +669,40 @@ const ImplementVariant = () => {
                     <Td className="py-4 font-medium text-gray-500">
                       {indexOfFirstItem + index + 1}
                     </Td>
-                    <Td className="py-4 font-medium">{item.variantName}</Td>
+                    <Td className="max-w-[240px] min-w-[180px] py-4 font-medium break-words !whitespace-normal">
+                      {item.variantName}
+                    </Td>
                     <Td className="py-4">
                       {item.category?.categoryName || "-"}
                     </Td>
                     <Td className="py-4">{item.brand?.brandName || "-"}</Td>
                     <Td className="py-4">{item.model?.modelName || "-"}</Td>
+                    <Td className="py-4 whitespace-nowrap">
+                      {fmtRupee(item.purPrice)} ({item.purTaxPercent ?? 0}%)
+                    </Td>
+                    <Td className="py-4 whitespace-nowrap">
+                      {fmtRupee(item.exShowroomPrice)} (
+                      {item.exShowroomTaxPercent ?? 0}%)
+                    </Td>
+                    <Td className="py-4 whitespace-nowrap">
+                      {fmtRupee(item.insurance)} (
+                      {item.insuranceTaxPercent ?? 0}%)
+                    </Td>
+                    <Td className="py-4 whitespace-nowrap">
+                      {item.rtoTaxPercent ? (
+                        <div className="space-y-0.5 text-xs">
+                          <div>{item.rtoTaxPercent}%</div>
+                          <div className="font-medium">
+                            {fmtRupee(item.rtoCharge)}
+                          </div>
+                        </div>
+                      ) : (
+                        "-"
+                      )}
+                    </Td>
+                    <Td className="text-primary-600 py-4 font-semibold whitespace-nowrap">
+                      {fmtRupee(item.salesPrice)}
+                    </Td>
                     <Td className="py-4">
                       <button
                         type="button"
@@ -579,7 +720,7 @@ const ImplementVariant = () => {
                         />
                       </button>
                     </Td>
-                    <Td className="py-4 text-gray-500">
+                    <Td className="py-4 whitespace-nowrap text-gray-500">
                       {item.createdAt
                         ? new Date(item.createdAt).toLocaleDateString("en-GB", {
                             day: "numeric",
@@ -646,7 +787,7 @@ const ImplementVariant = () => {
               })}
               {currentItems.length === 0 && (
                 <Tr>
-                  <Td colSpan={9} className="py-12 text-center text-gray-400">
+                  <Td colSpan={14} className="py-12 text-center text-gray-400">
                     No variants found
                   </Td>
                 </Tr>
@@ -819,7 +960,7 @@ const ImplementVariant = () => {
               <div className="flex h-full flex-col">
                 <div className="bg-primary-600 dark:bg-primary-700 flex items-center justify-between px-4 py-3 sm:px-5 sm:py-4">
                   <h2 className="text-base font-semibold text-white sm:text-lg">
-                    {editId !== null ? "Edit Variant" : "Add Variant"}
+                    {editId !== null ? "Edit Implement Variant" : "Add Implement Variant"}
                   </h2>
                   <button
                     type="button"
@@ -958,6 +1099,160 @@ const ImplementVariant = () => {
                     )}
                   </div>
 
+                  {/* Pur Price + Tax */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="dark:text-dark-200 mb-1 block text-sm font-medium text-gray-700">
+                        Pur Price (₹) <span className="text-red-500">*</span>
+                      </label>
+                      <Input
+                        type="number"
+                        step="any"
+                        placeholder="0.00"
+                        value={formData.purPrice}
+                        onChange={(e) =>
+                          handleInputChange("purPrice", e.target.value)
+                        }
+                      />
+                      {errors.purPrice && (
+                        <span className="text-xs text-orange-500">
+                          {errors.purPrice}
+                        </span>
+                      )}
+                    </div>
+                    <div>
+                      <span className="dark:text-dark-200 mb-1 block text-sm font-medium text-gray-700">
+                        Tax %
+                      </span>
+                      <Listbox
+                        data={taxOptions}
+                        value={
+                          taxOptions.find(
+                            (o) => o.id === formData.purTaxPercent,
+                          ) || taxOptions[3]
+                        }
+                        onChange={(opt: any) =>
+                          handleInputChange("purTaxPercent", opt.id)
+                        }
+                        displayField="name"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Ex-Showroom + Tax */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="dark:text-dark-200 mb-1 block text-sm font-medium text-gray-700">
+                        Ex-Showroom (₹) <span className="text-red-500">*</span>
+                      </label>
+                      <Input
+                        type="number"
+                        step="any"
+                        placeholder="0.00"
+                        value={formData.exShowroomPrice}
+                        onChange={(e) =>
+                          handleInputChange("exShowroomPrice", e.target.value)
+                        }
+                      />
+                      {errors.exShowroomPrice && (
+                        <span className="text-xs text-orange-500">
+                          {errors.exShowroomPrice}
+                        </span>
+                      )}
+                    </div>
+                    <div>
+                      <span className="dark:text-dark-200 mb-1 block text-sm font-medium text-gray-700">
+                        Tax %
+                      </span>
+                      <Listbox
+                        data={taxOptions}
+                        value={
+                          taxOptions.find(
+                            (o) => o.id === formData.exShowroomTaxPercent,
+                          ) || taxOptions[3]
+                        }
+                        onChange={(opt: any) =>
+                          handleInputChange("exShowroomTaxPercent", opt.id)
+                        }
+                        displayField="name"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Insurance + Tax */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="dark:text-dark-200 mb-1 block text-sm font-medium text-gray-700">
+                        Insurance (₹) <span className="text-red-500">*</span>
+                      </label>
+                      <Input
+                        type="number"
+                        step="any"
+                        placeholder="0.00"
+                        value={formData.insurance}
+                        onChange={(e) =>
+                          handleInputChange("insurance", e.target.value)
+                        }
+                      />
+                      {errors.insurance && (
+                        <span className="text-xs text-orange-500">
+                          {errors.insurance}
+                        </span>
+                      )}
+                    </div>
+                    <div>
+                      <span className="dark:text-dark-200 mb-1 block text-sm font-medium text-gray-700">
+                        Tax %
+                      </span>
+                      <Listbox
+                        data={taxOptions}
+                        value={
+                          taxOptions.find(
+                            (o) => o.id === formData.insuranceTaxPercent,
+                          ) || taxOptions[3]
+                        }
+                        onChange={(opt: any) =>
+                          handleInputChange("insuranceTaxPercent", opt.id)
+                        }
+                        displayField="name"
+                      />
+                    </div>
+                  </div>
+
+                  {/* RTO - sirf select */}
+                  {/* RTO Tax % */}
+                  {/* RTO Charge + Tax */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <span className="dark:text-dark-200 mb-1 block text-sm font-medium text-gray-700">
+                        RTO Tax %
+                      </span>
+                      <Listbox
+                        data={rtoOptions}
+                        value={
+                          rtoOptions.find(
+                            (o) => o.id === formData.rtoTaxPercent,
+                          ) || rtoOptions[0]
+                        }
+                        onChange={(opt: any) =>
+                          handleInputChange("rtoTaxPercent", opt.id)
+                        }
+                        displayField="name"
+                      />
+                    </div>
+                    <div>
+                      <label className="dark:text-dark-200 mb-1 block text-sm font-medium text-gray-700">
+                        RTO Charge (₹)
+                      </label>
+                      <Input
+                        type="number"
+                        readOnly
+                        placeholder="0.00"
+                        value={rtoSelected ? rtoCharge.toFixed(2) : ""}
+                      />
+                    </div>
+                  </div>
+
                   {/* Status */}
                   <div>
                     <label className="dark:text-dark-200 mb-1 block text-sm font-medium text-gray-700">
@@ -977,6 +1272,20 @@ const ImplementVariant = () => {
                       placeholder="Select Status"
                     />
                   </div>
+                </div>
+
+                {/* Sales Price - fixed at bottom */}
+                <div className="border-primary-200 bg-primary-50 dark:border-primary-800 dark:bg-primary-900/20 shrink-0 space-y-1 border-t px-5 pt-3 pb-4">
+                  <span className="text-primary-700 dark:text-primary-300 block text-sm font-semibold">
+                    Sales Price (₹)
+                  </span>
+                  <Input
+                    type="number"
+                    readOnly
+                    value={salesPrice > 0 ? salesPrice.toFixed(2) : ""}
+                    placeholder="0.00"
+                    className="text-lg font-bold"
+                  />
                 </div>
 
                 <div className="dark:border-dark-500 flex items-center justify-end gap-3 border-t border-gray-200 p-5">

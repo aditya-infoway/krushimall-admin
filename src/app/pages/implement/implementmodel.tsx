@@ -411,7 +411,7 @@ const ImplementModel = () => {
             className="bg-primary-600 hover:bg-primary-700 inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-medium whitespace-nowrap text-white transition-colors"
           >
             <Plus className="size-4.5" />
-            Add Model
+            Add Implement Model
           </button>
         </div>
       </div>
@@ -815,7 +815,7 @@ const ImplementModel = () => {
               <div className="flex h-full flex-col">
                 <div className="bg-primary-600 dark:bg-primary-700 flex items-center justify-between px-4 py-3 sm:px-5 sm:py-4">
                   <h2 className="text-base font-semibold text-white sm:text-lg">
-                    {editId !== null ? "Edit Model" : "Add Model"}
+                    {editId !== null ? "Edit Implement Model" : "Add Implement Model"}
                   </h2>
                   <button
                     type="button"

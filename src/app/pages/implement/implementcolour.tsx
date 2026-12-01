@@ -1,12 +1,22 @@
 // src/app/pages/implement/implementcolour.tsx
 import React, { useState, useEffect, Fragment } from "react";
 import {
-  Dialog, DialogPanel, Transition, TransitionChild,
-  Menu, MenuButton, MenuItems, MenuItem,
+  Dialog,
+  DialogPanel,
+  Transition,
+  TransitionChild,
+  Menu,
+  MenuButton,
+  MenuItems,
+  MenuItem,
 } from "@headlessui/react";
 import {
-  PencilIcon, TrashIcon, EllipsisHorizontalIcon, XMarkIcon,
-  ChevronLeftIcon, ChevronRightIcon,
+  PencilIcon,
+  TrashIcon,
+  EllipsisHorizontalIcon,
+  XMarkIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
 } from "@heroicons/react/24/outline";
 import { Search, Filter, Plus } from "lucide-react";
 import { RiFileExcel2Fill, RiFilePdfFill } from "react-icons/ri";
@@ -70,7 +80,7 @@ const ImplementColour = () => {
   const [brands, setBrands] = useState<any[]>([]);
   const [models, setModels] = useState<any[]>([]);
   const [variants, setVariants] = useState<any[]>([]);
-  
+
   const [filteredBrands, setFilteredBrands] = useState<any[]>([]);
   const [filteredModels, setFilteredModels] = useState<any[]>([]);
   const [filteredVariants, setFilteredVariants] = useState<any[]>([]);
@@ -80,7 +90,7 @@ const ImplementColour = () => {
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
-  
+
   // Filter states
   const [selectedStatusFilter, setSelectedStatusFilter] = useState("All");
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState("All");
@@ -91,7 +101,9 @@ const ImplementColour = () => {
   const [loading, setLoading] = useState(false);
 
   const [showConfirmModal, setShowConfirmModal] = useState(false);
-  const [confirmState, setConfirmState] = useState<"pending" | "success" | "error">("pending");
+  const [confirmState, setConfirmState] = useState<
+    "pending" | "success" | "error"
+  >("pending");
   const [confirmLoading, setConfirmLoading] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
   const [isBulkDelete, setIsBulkDelete] = useState(false);
@@ -131,9 +143,9 @@ const ImplementColour = () => {
         apiHelper.get("/implement-model"),
         apiHelper.get("/implement-variant"),
       ]);
-      
+
       const getArr = (r: any) => r?.data?.data || r?.data || r || [];
-      
+
       setCategories(getArr(catRes).filter((c: any) => c.status === "ACTIVE"));
       setBrands(getArr(brandRes).filter((b: any) => b.status === "ACTIVE"));
       setModels(getArr(modelRes).filter((m: any) => m.status === "ACTIVE"));
@@ -153,7 +165,9 @@ const ImplementColour = () => {
   // Cascade for FORM
   useEffect(() => {
     if (formData.categoryId) {
-      setFilteredBrands(brands.filter((b) => b.categoryId === Number(formData.categoryId)));
+      setFilteredBrands(
+        brands.filter((b) => b.categoryId === Number(formData.categoryId)),
+      );
     } else {
       setFilteredBrands([]);
     }
@@ -161,7 +175,9 @@ const ImplementColour = () => {
 
   useEffect(() => {
     if (formData.brandId) {
-      setFilteredModels(models.filter((m) => m.brandId === Number(formData.brandId)));
+      setFilteredModels(
+        models.filter((m) => m.brandId === Number(formData.brandId)),
+      );
     } else {
       setFilteredModels([]);
     }
@@ -169,7 +185,9 @@ const ImplementColour = () => {
 
   useEffect(() => {
     if (formData.modelId) {
-      setFilteredVariants(variants.filter((v) => v.modelId === Number(formData.modelId)));
+      setFilteredVariants(
+        variants.filter((v) => v.modelId === Number(formData.modelId)),
+      );
     } else {
       setFilteredVariants([]);
     }
@@ -231,7 +249,9 @@ const ImplementColour = () => {
     setConfirmLoading(true);
     try {
       if (isBulkDelete) {
-        await Promise.all(selectedIds.map((id) => apiHelper.delete(`/implement-colour/${id}`)));
+        await Promise.all(
+          selectedIds.map((id) => apiHelper.delete(`/implement-colour/${id}`)),
+        );
         toast.success(`${selectedIds.length} colours deleted!`);
         setSelectedIds([]);
         await getColours();
@@ -259,7 +279,9 @@ const ImplementColour = () => {
     if (!item) return;
 
     const newStatus = item.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
-    setItems((prev) => prev.map((i) => (i.id === id ? { ...i, status: newStatus } : i)));
+    setItems((prev) =>
+      prev.map((i) => (i.id === id ? { ...i, status: newStatus } : i)),
+    );
 
     try {
       await apiHelper.put(`/implement-colour/${id}`, {
@@ -283,8 +305,10 @@ const ImplementColour = () => {
     if (!formData.brandId) newErrors.brandId = "Brand is required";
     if (!formData.modelId) newErrors.modelId = "Model is required";
     if (!formData.variantId) newErrors.variantId = "Variant is required";
-    if (!formData.colourName.trim()) newErrors.colourName = "Colour Name is required";
-    if (!formData.colourCode.trim()) newErrors.colourCode = "Colour Code is required";
+    if (!formData.colourName.trim())
+      newErrors.colourName = "Colour Name is required";
+    if (!formData.colourCode.trim())
+      newErrors.colourCode = "Colour Code is required";
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -324,77 +348,136 @@ const ImplementColour = () => {
     const matchesSearch =
       item.colourName.toLowerCase().includes(search.toLowerCase()) ||
       item.colourCode.toLowerCase().includes(search.toLowerCase()) ||
-      (item.category?.categoryName || "").toLowerCase().includes(search.toLowerCase()) ||
-      (item.brand?.brandName || "").toLowerCase().includes(search.toLowerCase()) ||
-      (item.model?.modelName || "").toLowerCase().includes(search.toLowerCase()) ||
-      (item.variant?.variantName || "").toLowerCase().includes(search.toLowerCase());
+      (item.category?.categoryName || "")
+        .toLowerCase()
+        .includes(search.toLowerCase()) ||
+      (item.brand?.brandName || "")
+        .toLowerCase()
+        .includes(search.toLowerCase()) ||
+      (item.model?.modelName || "")
+        .toLowerCase()
+        .includes(search.toLowerCase()) ||
+      (item.variant?.variantName || "")
+        .toLowerCase()
+        .includes(search.toLowerCase());
 
-    const matchesStatus = selectedStatusFilter === "All" || item.status === selectedStatusFilter;
-    const matchesCategory = selectedCategoryFilter === "All" || item.category?.id === Number(selectedCategoryFilter);
-    const matchesBrand = selectedBrandFilter === "All" || item.brand?.id === Number(selectedBrandFilter);
-    const matchesModel = selectedModelFilter === "All" || item.model?.id === Number(selectedModelFilter);
-    const matchesVariant = selectedVariantFilter === "All" || item.variant?.id === Number(selectedVariantFilter);
+    const matchesStatus =
+      selectedStatusFilter === "All" || item.status === selectedStatusFilter;
+    const matchesCategory =
+      selectedCategoryFilter === "All" ||
+      item.category?.id === Number(selectedCategoryFilter);
+    const matchesBrand =
+      selectedBrandFilter === "All" ||
+      item.brand?.id === Number(selectedBrandFilter);
+    const matchesModel =
+      selectedModelFilter === "All" ||
+      item.model?.id === Number(selectedModelFilter);
+    const matchesVariant =
+      selectedVariantFilter === "All" ||
+      item.variant?.id === Number(selectedVariantFilter);
 
-    return matchesSearch && matchesStatus && matchesCategory && matchesBrand && matchesModel && matchesVariant;
+    return (
+      matchesSearch &&
+      matchesStatus &&
+      matchesCategory &&
+      matchesBrand &&
+      matchesModel &&
+      matchesVariant
+    );
   });
 
   // Options for filter bar (cascading options from existing items)
-  const getUniqueOptions = (key: "category" | "brand" | "model" | "variant") => {
+  const getUniqueOptions = (
+    key: "category" | "brand" | "model" | "variant",
+  ) => {
     const seen = new Set();
-    return items.reduce((acc, item) => {
-      const obj = item[key as keyof ImplementColourItem] as any;
-      if (obj && !seen.has(obj.id)) {
-        seen.add(obj.id);
-        acc.push({
-          id: String(obj.id),
-          name: obj[
-            key === "category"
-              ? "categoryName"
-              : key === "brand"
-                ? "brandName"
-                : key === "model"
-                  ? "modelName"
-                  : "variantName"
-          ],
-        });
-      }
-      return acc;
-    }, [] as { id: string; name: string }[]);
+    return items.reduce(
+      (acc, item) => {
+        const obj = item[key as keyof ImplementColourItem] as any;
+        if (obj && !seen.has(obj.id)) {
+          seen.add(obj.id);
+          acc.push({
+            id: String(obj.id),
+            name: obj[
+              key === "category"
+                ? "categoryName"
+                : key === "brand"
+                  ? "brandName"
+                  : key === "model"
+                    ? "modelName"
+                    : "variantName"
+            ],
+          });
+        }
+        return acc;
+      },
+      [] as { id: string; name: string }[],
+    );
   };
 
-  const filterCategoryOptions = [{ id: "All", name: "All Categories" }, ...getUniqueOptions("category")];
+  const filterCategoryOptions = [
+    { id: "All", name: "All Categories" },
+    ...getUniqueOptions("category"),
+  ];
   const filterBrandOptions = [
     { id: "All", name: "All Brands" },
     ...items
-      .filter((i) => selectedCategoryFilter === "All" || i.category?.id === Number(selectedCategoryFilter))
-      .reduce((acc, item) => {
-        if (item.brand && !acc.find((b) => b.id === String(item.brand!.id))) {
-          acc.push({ id: String(item.brand.id), name: item.brand.brandName });
-        }
-        return acc;
-      }, [] as { id: string; name: string }[]),
+      .filter(
+        (i) =>
+          selectedCategoryFilter === "All" ||
+          i.category?.id === Number(selectedCategoryFilter),
+      )
+      .reduce(
+        (acc, item) => {
+          if (item.brand && !acc.find((b) => b.id === String(item.brand!.id))) {
+            acc.push({ id: String(item.brand.id), name: item.brand.brandName });
+          }
+          return acc;
+        },
+        [] as { id: string; name: string }[],
+      ),
   ];
   const filterModelOptions = [
     { id: "All", name: "All Models" },
     ...items
-      .filter((i) => selectedBrandFilter === "All" || i.brand?.id === Number(selectedBrandFilter))
-      .reduce((acc, item) => {
-        if (item.model && !acc.find((m) => m.id === String(item.model!.id))) {
-          acc.push({ id: String(item.model.id), name: item.model.modelName });
-        }
-        return acc;
-      }, [] as { id: string; name: string }[]),
+      .filter(
+        (i) =>
+          selectedBrandFilter === "All" ||
+          i.brand?.id === Number(selectedBrandFilter),
+      )
+      .reduce(
+        (acc, item) => {
+          if (item.model && !acc.find((m) => m.id === String(item.model!.id))) {
+            acc.push({ id: String(item.model.id), name: item.model.modelName });
+          }
+          return acc;
+        },
+        [] as { id: string; name: string }[],
+      ),
   ];
   const filterVariantOptions = [
     { id: "All", name: "All Variants" },
     ...items
-      .filter((i) => selectedModelFilter === "All" || i.model?.id === Number(selectedModelFilter))
-      .reduce((acc, item) => {
-        if (item.variant && !acc.find((v) => v.id === String(item.variant!.id))) {
-          acc.push({ id: String(item.variant.id), name: item.variant.variantName });
-        }
-        return acc;
-      }, [] as { id: string; name: string }[]),
+      .filter(
+        (i) =>
+          selectedModelFilter === "All" ||
+          i.model?.id === Number(selectedModelFilter),
+      )
+      .reduce(
+        (acc, item) => {
+          if (
+            item.variant &&
+            !acc.find((v) => v.id === String(item.variant!.id))
+          ) {
+            acc.push({
+              id: String(item.variant.id),
+              name: item.variant.variantName,
+            });
+          }
+          return acc;
+        },
+        [] as { id: string; name: string }[],
+      ),
   ];
 
   const totalItems = filteredData.length;
@@ -419,7 +502,7 @@ const ImplementColour = () => {
 
   const handleSelectRow = (id: number) => {
     setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((sid) => sid !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((sid) => sid !== id) : [...prev, id],
     );
   };
 
@@ -465,7 +548,7 @@ const ImplementColour = () => {
             className="bg-primary-600 hover:bg-primary-700 inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-4 py-2.5 text-sm font-medium whitespace-nowrap text-white transition-colors"
           >
             <Plus className="size-4.5" />
-            Add Colour
+            Add Implement Colour
           </button>
         </div>
       </div>
@@ -496,7 +579,11 @@ const ImplementColour = () => {
               </label>
               <Combobox
                 data={filterCategoryOptions}
-                value={filterCategoryOptions.find((o) => o.id === selectedCategoryFilter) || filterCategoryOptions[0]}
+                value={
+                  filterCategoryOptions.find(
+                    (o) => o.id === selectedCategoryFilter,
+                  ) || filterCategoryOptions[0]
+                }
                 displayField="name"
                 searchFields={["name"]}
                 onChange={(opt: any) => {
@@ -516,7 +603,11 @@ const ImplementColour = () => {
               </label>
               <Combobox
                 data={filterBrandOptions}
-                value={filterBrandOptions.find((o) => o.id === selectedBrandFilter) || filterBrandOptions[0]}
+                value={
+                  filterBrandOptions.find(
+                    (o) => o.id === selectedBrandFilter,
+                  ) || filterBrandOptions[0]
+                }
                 displayField="name"
                 searchFields={["name"]}
                 onChange={(opt: any) => {
@@ -536,7 +627,11 @@ const ImplementColour = () => {
               </label>
               <Combobox
                 data={filterModelOptions}
-                value={filterModelOptions.find((o) => o.id === selectedModelFilter) || filterModelOptions[0]}
+                value={
+                  filterModelOptions.find(
+                    (o) => o.id === selectedModelFilter,
+                  ) || filterModelOptions[0]
+                }
                 displayField="name"
                 searchFields={["name"]}
                 onChange={(opt: any) => {
@@ -555,7 +650,11 @@ const ImplementColour = () => {
               </label>
               <Combobox
                 data={filterVariantOptions}
-                value={filterVariantOptions.find((o) => o.id === selectedVariantFilter) || filterVariantOptions[0]}
+                value={
+                  filterVariantOptions.find(
+                    (o) => o.id === selectedVariantFilter,
+                  ) || filterVariantOptions[0]
+                }
                 displayField="name"
                 searchFields={["name"]}
                 onChange={(opt: any) => {
@@ -572,8 +671,19 @@ const ImplementColour = () => {
                 Status
               </label>
               <Listbox
-                data={[{ id: "All", name: "All Statuses" }, ...statusOptions.map((s) => ({ id: s.value, name: s.label }))]}
-                value={{ id: selectedStatusFilter, name: selectedStatusFilter === "All" ? "All Statuses" : statusOptions.find(s => s.value === selectedStatusFilter)?.label || "All" }}
+                data={[
+                  { id: "All", name: "All Statuses" },
+                  ...statusOptions.map((s) => ({ id: s.value, name: s.label })),
+                ]}
+                value={{
+                  id: selectedStatusFilter,
+                  name:
+                    selectedStatusFilter === "All"
+                      ? "All Statuses"
+                      : statusOptions.find(
+                          (s) => s.value === selectedStatusFilter,
+                        )?.label || "All",
+                }}
                 onChange={(opt: any) => {
                   setSelectedStatusFilter(opt.id);
                   setCurrentPage(1);
@@ -588,7 +698,10 @@ const ImplementColour = () => {
       {/* Table */}
       <div className="dark:bg-dark-800 dark:border-dark-700 rounded-xl border border-gray-200 bg-white shadow-sm">
         <div className="overflow-x-auto">
-          <Table hoverable className="w-full min-w-[1000px] text-left [&_.table-th]:font-semibold">
+          <Table
+            hoverable
+            className="w-full min-w-[1000px] text-left [&_.table-th]:font-semibold"
+          >
             <THead className="dark:bg-dark-700/60 dark:border-dark-600 border-b border-gray-200 bg-gray-100">
               <Tr>
                 <Th className="w-12 py-3.5 text-center">
@@ -598,22 +711,45 @@ const ImplementColour = () => {
                     onChange={(e: any) => handleSelectAll(e.target.checked)}
                   />
                 </Th>
-                <Th className="py-3.5 text-xs font-semibold text-gray-500 uppercase dark:text-gray-400">S.No</Th>
-                <Th className="py-3.5 text-xs font-semibold text-gray-500 uppercase dark:text-gray-400">Colour</Th>
-                <Th className="py-3.5 text-xs font-semibold text-gray-500 uppercase dark:text-gray-400">Code</Th>
-                <Th className="py-3.5 text-xs font-semibold text-gray-500 uppercase dark:text-gray-400">Category</Th>
-                <Th className="py-3.5 text-xs font-semibold text-gray-500 uppercase dark:text-gray-400">Brand</Th>
-                <Th className="py-3.5 text-xs font-semibold text-gray-500 uppercase dark:text-gray-400">Model</Th>
-                <Th className="py-3.5 text-xs font-semibold text-gray-500 uppercase dark:text-gray-400">Variant</Th>
-                <Th className="py-3.5 text-xs font-semibold text-gray-500 uppercase dark:text-gray-400">Status</Th>
-                <Th className="w-20 py-3.5 text-center text-xs font-semibold text-gray-500 uppercase dark:text-gray-400">Actions</Th>
+                <Th className="py-3.5 text-xs font-semibold text-gray-500 uppercase dark:text-gray-400">
+                  S.No
+                </Th>
+                <Th className="py-3.5 text-xs font-semibold text-gray-500 uppercase dark:text-gray-400">
+                  Colour
+                </Th>
+                <Th className="py-3.5 text-xs font-semibold text-gray-500 uppercase dark:text-gray-400">
+                  Code
+                </Th>
+                <Th className="py-3.5 text-xs font-semibold text-gray-500 uppercase dark:text-gray-400">
+                  Category
+                </Th>
+                <Th className="py-3.5 text-xs font-semibold text-gray-500 uppercase dark:text-gray-400">
+                  Brand
+                </Th>
+                <Th className="py-3.5 text-xs font-semibold text-gray-500 uppercase dark:text-gray-400">
+                  Model
+                </Th>
+                <Th className="py-3.5 text-xs font-semibold text-gray-500 uppercase dark:text-gray-400">
+                  Variant
+                </Th>
+                <Th className="py-3.5 text-xs font-semibold text-gray-500 uppercase dark:text-gray-400">
+                  Status
+                </Th>
+                <Th className="w-20 py-3.5 text-center text-xs font-semibold text-gray-500 uppercase dark:text-gray-400">
+                  Actions
+                </Th>
               </Tr>
             </THead>
             <TBody className="dark:divide-dark-700 divide-y divide-gray-200">
               {currentItems.map((item, index) => {
                 const isRowSelected = selectedIds.includes(item.id);
                 return (
-                  <Tr key={item.id} className={isRowSelected ? "dark:bg-dark-600/30 bg-gray-50/50" : ""}>
+                  <Tr
+                    key={item.id}
+                    className={
+                      isRowSelected ? "dark:bg-dark-600/30 bg-gray-50/50" : ""
+                    }
+                  >
                     <Td className="py-4 text-center">
                       <Checkbox
                         className="size-4.5"
@@ -621,18 +757,22 @@ const ImplementColour = () => {
                         onChange={() => handleSelectRow(item.id)}
                       />
                     </Td>
-                    <Td className="py-4 font-medium text-gray-500">{indexOfFirstItem + index + 1}</Td>
+                    <Td className="py-4 font-medium text-gray-500">
+                      {indexOfFirstItem + index + 1}
+                    </Td>
                     <Td className="py-4 font-medium">
                       <div className="flex items-center gap-2">
                         <span
-                          className="inline-block h-5 w-5 rounded-full border border-gray-300 dark:border-dark-500"
+                          className="dark:border-dark-500 inline-block h-5 w-5 rounded-full border border-gray-300"
                           style={{ backgroundColor: item.colourCode }}
                         />
                         {item.colourName}
                       </div>
                     </Td>
                     <Td className="py-4 text-gray-600">{item.colourCode}</Td>
-                    <Td className="py-4">{item.category?.categoryName || "-"}</Td>
+                    <Td className="py-4">
+                      {item.category?.categoryName || "-"}
+                    </Td>
                     <Td className="py-4">{item.brand?.brandName || "-"}</Td>
                     <Td className="py-4">{item.model?.modelName || "-"}</Td>
                     <Td className="py-4">{item.variant?.variantName || "-"}</Td>
@@ -641,7 +781,9 @@ const ImplementColour = () => {
                         type="button"
                         onClick={() => handleToggleStatus(item.id)}
                         className={`relative h-6 w-12 rounded-full transition-all ${
-                          item.status === "ACTIVE" ? "bg-primary-500" : "dark:bg-dark-600 bg-gray-300"
+                          item.status === "ACTIVE"
+                            ? "bg-primary-500"
+                            : "dark:bg-dark-600 bg-gray-300"
                         }`}
                       >
                         <span
@@ -652,8 +794,11 @@ const ImplementColour = () => {
                       </button>
                     </Td>
                     <Td className="py-4 text-center">
-                      <Menu as="div" className="relative inline-block text-left">
-                        <MenuButton className="inline-flex size-8 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 dark:hover:bg-dark-600">
+                      <Menu
+                        as="div"
+                        className="relative inline-block text-left"
+                      >
+                        <MenuButton className="dark:hover:bg-dark-600 inline-flex size-8 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100">
                           <EllipsisHorizontalIcon className="size-5" />
                         </MenuButton>
                         <Transition
@@ -665,13 +810,18 @@ const ImplementColour = () => {
                           leaveFrom="transform opacity-100 scale-100"
                           leaveTo="transform opacity-0 scale-95"
                         >
-                          <MenuItems anchor="bottom end" className="dark:bg-dark-800 dark:ring-dark-500 dark:border-dark-500 z-[100] w-36 rounded-lg border border-gray-100 bg-white p-1 shadow-lg">
+                          <MenuItems
+                            anchor="bottom end"
+                            className="dark:bg-dark-800 dark:ring-dark-500 dark:border-dark-500 z-[100] w-36 rounded-lg border border-gray-100 bg-white p-1 shadow-lg"
+                          >
                             <MenuItem>
                               {({ active }) => (
                                 <button
                                   onClick={() => handleOpenEditDrawer(item)}
                                   className={`${
-                                    active ? "text-primary-600 dark:bg-dark-600 bg-gray-50 dark:text-white" : "dark:text-dark-200 text-gray-700"
+                                    active
+                                      ? "text-primary-600 dark:bg-dark-600 bg-gray-50 dark:text-white"
+                                      : "dark:text-dark-200 text-gray-700"
                                   } flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium`}
                                 >
                                   <PencilIcon className="size-4" /> Edit
@@ -683,7 +833,9 @@ const ImplementColour = () => {
                                 <button
                                   onClick={() => handleDelete(item.id)}
                                   className={`${
-                                    active ? "bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-400" : "dark:text-dark-200 text-gray-700"
+                                    active
+                                      ? "bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-400"
+                                      : "dark:text-dark-200 text-gray-700"
                                   } flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium`}
                                 >
                                   <TrashIcon className="size-4" /> Delete
@@ -714,15 +866,37 @@ const ImplementColour = () => {
             <div className="order-1 flex items-center justify-center gap-2 text-sm text-gray-600 md:w-1/3 md:justify-start dark:text-gray-400">
               <span>Show</span>
               <div className="w-20">
-                <Menu as="div" className="relative inline-block w-full text-left">
+                <Menu
+                  as="div"
+                  className="relative inline-block w-full text-left"
+                >
                   <MenuButton className="dark:border-dark-600 dark:bg-dark-700 flex w-full items-center justify-between rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm">
                     <span>{itemsPerPage}</span>
-                    <svg className="ml-2 h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                      <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" />
+                    <svg
+                      className="ml-2 h-4 w-4"
+                      viewBox="0 0 20 20"
+                      fill="currentColor"
+                    >
+                      <path
+                        fillRule="evenodd"
+                        d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+                        clipRule="evenodd"
+                      />
                     </svg>
                   </MenuButton>
-                  <Transition as={Fragment} enter="transition ease-out duration-100" enterFrom="transform opacity-0 scale-95" enterTo="transform opacity-100 scale-100" leave="transition ease-in duration-75" leaveFrom="transform opacity-100 scale-100" leaveTo="transform opacity-0 scale-95">
-                    <MenuItems anchor="bottom start" className="dark:bg-dark-700 dark:border-dark-600 z-[200] w-20 space-y-0.5 rounded-lg border border-gray-200 bg-white p-1 shadow-xl">
+                  <Transition
+                    as={Fragment}
+                    enter="transition ease-out duration-100"
+                    enterFrom="transform opacity-0 scale-95"
+                    enterTo="transform opacity-100 scale-100"
+                    leave="transition ease-in duration-75"
+                    leaveFrom="transform opacity-100 scale-100"
+                    leaveTo="transform opacity-0 scale-95"
+                  >
+                    <MenuItems
+                      anchor="bottom start"
+                      className="dark:bg-dark-700 dark:border-dark-600 z-[200] w-20 space-y-0.5 rounded-lg border border-gray-200 bg-white p-1 shadow-xl"
+                    >
                       {entriesOptions.map((opt) => (
                         <MenuItem key={opt.id}>
                           {({ active }) => (
@@ -732,7 +906,11 @@ const ImplementColour = () => {
                                 setCurrentPage(1);
                               }}
                               className={`flex w-full items-center justify-between rounded-md px-3 py-1.5 text-sm ${
-                                opt.id === itemsPerPage ? "bg-primary-500 text-white" : active ? "dark:bg-dark-600 bg-gray-100 text-gray-900 dark:text-white" : "text-gray-700 dark:text-gray-200"
+                                opt.id === itemsPerPage
+                                  ? "bg-primary-500 text-white"
+                                  : active
+                                    ? "dark:bg-dark-600 bg-gray-100 text-gray-900 dark:text-white"
+                                    : "text-gray-700 dark:text-gray-200"
                               }`}
                             >
                               {opt.name}
@@ -749,25 +927,33 @@ const ImplementColour = () => {
             <div className="order-2 flex justify-center md:w-1/3">
               <div className="dark:border-dark-700 dark:bg-dark-800 inline-flex items-center space-x-1 rounded-lg border border-gray-200 bg-white p-1 shadow-sm">
                 <button
-                  onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                  onClick={() =>
+                    setCurrentPage((prev) => Math.max(prev - 1, 1))
+                  }
                   disabled={currentPage === 1}
                   className="dark:hover:bg-dark-700 inline-flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 dark:text-gray-400"
                 >
                   <ChevronLeftIcon className="size-4" />
                 </button>
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                  <button
-                    key={page}
-                    onClick={() => setCurrentPage(page)}
-                    className={`inline-flex size-8 items-center justify-center rounded-md text-sm font-medium transition-colors ${
-                      page === currentPage ? "bg-primary-500 text-white" : "dark:hover:bg-dark-700 text-gray-600 hover:bg-gray-100 dark:text-gray-300"
-                    }`}
-                  >
-                    {page}
-                  </button>
-                ))}
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map(
+                  (page) => (
+                    <button
+                      key={page}
+                      onClick={() => setCurrentPage(page)}
+                      className={`inline-flex size-8 items-center justify-center rounded-md text-sm font-medium transition-colors ${
+                        page === currentPage
+                          ? "bg-primary-500 text-white"
+                          : "dark:hover:bg-dark-700 text-gray-600 hover:bg-gray-100 dark:text-gray-300"
+                      }`}
+                    >
+                      {page}
+                    </button>
+                  ),
+                )}
                 <button
-                  onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
+                  onClick={() =>
+                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                  }
                   disabled={currentPage === totalPages}
                   className="dark:hover:bg-dark-700 inline-flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 dark:text-gray-400"
                 >
@@ -790,11 +976,15 @@ const ImplementColour = () => {
         <div className="animate-in fade-in slide-in-from-bottom-4 fixed right-6 bottom-6 z-50 w-full max-w-xs px-2 duration-200">
           <div className="dark:border-dark-500 dark:bg-dark-700/95 flex items-center justify-between gap-4 rounded-xl border border-gray-200 bg-white/95 p-4 shadow-xl backdrop-blur">
             <div className="dark:text-dark-200 text-sm font-medium text-gray-600">
-              Selected <span className="font-semibold text-gray-900 dark:text-white">{selectedIds.length}</span> items
+              Selected{" "}
+              <span className="font-semibold text-gray-900 dark:text-white">
+                {selectedIds.length}
+              </span>{" "}
+              items
             </div>
             <button
               onClick={handleBulkDelete}
-              className="bg-red-500 hover:bg-red-600 flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold text-white shadow-sm"
+              className="flex items-center gap-1.5 rounded-lg bg-red-500 px-3 py-1.5 text-sm font-semibold text-white shadow-sm hover:bg-red-600"
             >
               <TrashIcon className="size-4" />
               <span className="text-xs font-semibold">Delete</span>
@@ -805,25 +995,45 @@ const ImplementColour = () => {
 
       {/* Drawer */}
       <Transition appear show={showDrawer} as={Fragment}>
-        <Dialog as="div" className="relative z-100" onClose={() => setShowDrawer(false)}>
-          <TransitionChild as={Fragment} enter="ease-out duration-300" enterFrom="opacity-0" enterTo="opacity-100" leave="ease-in duration-200" leaveFrom="opacity-100" leaveTo="opacity-0">
+        <Dialog
+          as="div"
+          className="relative z-100"
+          onClose={() => setShowDrawer(false)}
+        >
+          <TransitionChild
+            as={Fragment}
+            enter="ease-out duration-300"
+            enterFrom="opacity-0"
+            enterTo="opacity-100"
+            leave="ease-in duration-200"
+            leaveFrom="opacity-100"
+            leaveTo="opacity-0"
+          >
             <div className="fixed inset-0 bg-gray-900/50 backdrop-blur transition-opacity dark:bg-black/40" />
           </TransitionChild>
-          <TransitionChild as={Fragment} enter="ease-out transform-gpu transition-transform duration-200" enterFrom="translate-x-full" enterTo="translate-x-0" leave="ease-in transform-gpu transition-transform duration-200" leaveFrom="translate-x-0" leaveTo="translate-x-full">
-            <DialogPanel className="fixed top-0 right-0 flex h-full w-full max-w-2xl transform-gpu flex-col bg-white shadow-2xl transition-transform duration-200 dark:bg-dark-700">
+          <TransitionChild
+            as={Fragment}
+            enter="ease-out transform-gpu transition-transform duration-200"
+            enterFrom="translate-x-full"
+            enterTo="translate-x-0"
+            leave="ease-in transform-gpu transition-transform duration-200"
+            leaveFrom="translate-x-0"
+            leaveTo="translate-x-full"
+          >
+            <DialogPanel className="dark:bg-dark-700 fixed top-0 right-0 flex h-full w-full max-w-2xl transform-gpu flex-col bg-white shadow-2xl transition-transform duration-200">
               <div className="flex h-full flex-col">
-               <div className="bg-primary-600 dark:bg-primary-700 flex items-center justify-between px-4 py-3 sm:px-5 sm:py-4">
-  <h2 className="text-base font-semibold text-white sm:text-lg">
-    {editId !== null ? "Edit Colour" : "Add Colour"}
-  </h2>
-  <button
-    type="button"
-    onClick={() => setShowDrawer(false)}
-    className="flex size-8 cursor-pointer items-center justify-center rounded-full text-white hover:bg-white/10 hover:text-white focus:bg-white/10 active:bg-white/20"
-  >
-    <XMarkIcon className="size-5" />
-  </button>
-</div>
+                <div className="bg-primary-600 dark:bg-primary-700 flex items-center justify-between px-4 py-3 sm:px-5 sm:py-4">
+                  <h2 className="text-base font-semibold text-white sm:text-lg">
+                    {editId !== null ? "Edit Implement Colour" : "Add Implement Colour"}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setShowDrawer(false)}
+                    className="flex size-8 cursor-pointer items-center justify-center rounded-full text-white hover:bg-white/10 hover:text-white focus:bg-white/10 active:bg-white/20"
+                  >
+                    <XMarkIcon className="size-5" />
+                  </button>
+                </div>
 
                 <div className="grow space-y-4 overflow-y-auto p-5">
                   {/* Category */}
@@ -832,10 +1042,20 @@ const ImplementColour = () => {
                       Category <span className="text-red-500">*</span>
                     </label>
                     <Combobox
-                      data={categories.map((c) => ({ value: String(c.id), label: c.categoryName }))}
+                      data={categories.map((c) => ({
+                        value: String(c.id),
+                        label: c.categoryName,
+                      }))}
                       displayField="label"
                       searchFields={["label"]}
-                      value={categories.map((c) => ({ value: String(c.id), label: c.categoryName })).find((o) => o.value === formData.categoryId) || null}
+                      value={
+                        categories
+                          .map((c) => ({
+                            value: String(c.id),
+                            label: c.categoryName,
+                          }))
+                          .find((o) => o.value === formData.categoryId) || null
+                      }
                       onChange={(val: any) => {
                         handleInputChange("categoryId", val?.value || "");
                         handleInputChange("brandId", "");
@@ -844,7 +1064,11 @@ const ImplementColour = () => {
                       }}
                       placeholder="Select Category"
                     />
-                    {errors.categoryId && <span className="text-xs text-orange-500">{errors.categoryId}</span>}
+                    {errors.categoryId && (
+                      <span className="text-xs text-orange-500">
+                        {errors.categoryId}
+                      </span>
+                    )}
                   </div>
 
                   {/* Brand */}
@@ -853,19 +1077,37 @@ const ImplementColour = () => {
                       Brand <span className="text-red-500">*</span>
                     </label>
                     <Combobox
-                      data={filteredBrands.map((b) => ({ value: String(b.id), label: b.brandName }))}
+                      data={filteredBrands.map((b) => ({
+                        value: String(b.id),
+                        label: b.brandName,
+                      }))}
                       displayField="label"
                       searchFields={["label"]}
-                      value={filteredBrands.map((b) => ({ value: String(b.id), label: b.brandName })).find((o) => o.value === formData.brandId) || null}
+                      value={
+                        filteredBrands
+                          .map((b) => ({
+                            value: String(b.id),
+                            label: b.brandName,
+                          }))
+                          .find((o) => o.value === formData.brandId) || null
+                      }
                       onChange={(val: any) => {
                         handleInputChange("brandId", val?.value || "");
                         handleInputChange("modelId", "");
                         handleInputChange("variantId", "");
                       }}
-                      placeholder={formData.categoryId ? "Select Brand" : "Select Category first"}
+                      placeholder={
+                        formData.categoryId
+                          ? "Select Brand"
+                          : "Select Category first"
+                      }
                       disabled={!formData.categoryId}
                     />
-                    {errors.brandId && <span className="text-xs text-orange-500">{errors.brandId}</span>}
+                    {errors.brandId && (
+                      <span className="text-xs text-orange-500">
+                        {errors.brandId}
+                      </span>
+                    )}
                   </div>
 
                   {/* Model */}
@@ -874,18 +1116,34 @@ const ImplementColour = () => {
                       Model <span className="text-red-500">*</span>
                     </label>
                     <Combobox
-                      data={filteredModels.map((m) => ({ value: String(m.id), label: m.modelName }))}
+                      data={filteredModels.map((m) => ({
+                        value: String(m.id),
+                        label: m.modelName,
+                      }))}
                       displayField="label"
                       searchFields={["label"]}
-                      value={filteredModels.map((m) => ({ value: String(m.id), label: m.modelName })).find((o) => o.value === formData.modelId) || null}
+                      value={
+                        filteredModels
+                          .map((m) => ({
+                            value: String(m.id),
+                            label: m.modelName,
+                          }))
+                          .find((o) => o.value === formData.modelId) || null
+                      }
                       onChange={(val: any) => {
                         handleInputChange("modelId", val?.value || "");
                         handleInputChange("variantId", "");
                       }}
-                      placeholder={formData.brandId ? "Select Model" : "Select Brand first"}
+                      placeholder={
+                        formData.brandId ? "Select Model" : "Select Brand first"
+                      }
                       disabled={!formData.brandId}
                     />
-                    {errors.modelId && <span className="text-xs text-orange-500">{errors.modelId}</span>}
+                    {errors.modelId && (
+                      <span className="text-xs text-orange-500">
+                        {errors.modelId}
+                      </span>
+                    )}
                   </div>
 
                   {/* Variant */}
@@ -894,15 +1152,35 @@ const ImplementColour = () => {
                       Variant <span className="text-red-500">*</span>
                     </label>
                     <Combobox
-                      data={filteredVariants.map((v) => ({ value: String(v.id), label: v.variantName }))}
+                      data={filteredVariants.map((v) => ({
+                        value: String(v.id),
+                        label: v.variantName,
+                      }))}
                       displayField="label"
                       searchFields={["label"]}
-                      value={filteredVariants.map((v) => ({ value: String(v.id), label: v.variantName })).find((o) => o.value === formData.variantId) || null}
-                      onChange={(val: any) => handleInputChange("variantId", val?.value || "")}
-                      placeholder={formData.modelId ? "Select Variant" : "Select Model first"}
+                      value={
+                        filteredVariants
+                          .map((v) => ({
+                            value: String(v.id),
+                            label: v.variantName,
+                          }))
+                          .find((o) => o.value === formData.variantId) || null
+                      }
+                      onChange={(val: any) =>
+                        handleInputChange("variantId", val?.value || "")
+                      }
+                      placeholder={
+                        formData.modelId
+                          ? "Select Variant"
+                          : "Select Model first"
+                      }
                       disabled={!formData.modelId}
                     />
-                    {errors.variantId && <span className="text-xs text-orange-500">{errors.variantId}</span>}
+                    {errors.variantId && (
+                      <span className="text-xs text-orange-500">
+                        {errors.variantId}
+                      </span>
+                    )}
                   </div>
 
                   {/* Colour Name */}
@@ -914,9 +1192,15 @@ const ImplementColour = () => {
                       type="text"
                       placeholder="Enter Colour Name"
                       value={formData.colourName}
-                      onChange={(e) => handleInputChange("colourName", e.target.value)}
+                      onChange={(e) =>
+                        handleInputChange("colourName", e.target.value)
+                      }
                     />
-                    {errors.colourName && <span className="text-xs text-orange-500">{errors.colourName}</span>}
+                    {errors.colourName && (
+                      <span className="text-xs text-orange-500">
+                        {errors.colourName}
+                      </span>
+                    )}
                   </div>
 
                   {/* Colour Code - Color Picker */}
@@ -928,18 +1212,26 @@ const ImplementColour = () => {
                       <input
                         type="color"
                         value={formData.colourCode}
-                        onChange={(e) => handleInputChange("colourCode", e.target.value)}
-                        className="h-10 w-14 cursor-pointer rounded-lg border border-gray-300 dark:border-dark-500"
+                        onChange={(e) =>
+                          handleInputChange("colourCode", e.target.value)
+                        }
+                        className="dark:border-dark-500 h-10 w-14 cursor-pointer rounded-lg border border-gray-300"
                       />
                       <Input
                         type="text"
                         placeholder="#000000"
                         value={formData.colourCode}
-                        onChange={(e) => handleInputChange("colourCode", e.target.value)}
+                        onChange={(e) =>
+                          handleInputChange("colourCode", e.target.value)
+                        }
                         className="flex-1"
                       />
                     </div>
-                    {errors.colourCode && <span className="text-xs text-orange-500">{errors.colourCode}</span>}
+                    {errors.colourCode && (
+                      <span className="text-xs text-orange-500">
+                        {errors.colourCode}
+                      </span>
+                    )}
                   </div>
 
                   {/* Status */}
@@ -950,14 +1242,20 @@ const ImplementColour = () => {
                     <Combobox
                       data={statusOptions}
                       displayField="label"
-                      value={statusOptions.find((s) => s.value === formData.status) || null}
-                      onChange={(val: any) => handleInputChange("status", val?.value || "ACTIVE")}
+                      value={
+                        statusOptions.find(
+                          (s) => s.value === formData.status,
+                        ) || null
+                      }
+                      onChange={(val: any) =>
+                        handleInputChange("status", val?.value || "ACTIVE")
+                      }
                       placeholder="Select Status"
                     />
                   </div>
                 </div>
 
-                <div className="flex items-center justify-end gap-3 border-t border-gray-200 p-5 dark:border-dark-500">
+                <div className="dark:border-dark-500 flex items-center justify-end gap-3 border-t border-gray-200 p-5">
                   <button
                     type="button"
                     onClick={() => setShowDrawer(false)}
@@ -1001,7 +1299,9 @@ const ImplementColour = () => {
           },
           success: {
             title: "Deleted Successfully",
-            description: isBulkDelete ? `${selectedIds.length} colours have been deleted.` : "The colour has been deleted.",
+            description: isBulkDelete
+              ? `${selectedIds.length} colours have been deleted.`
+              : "The colour has been deleted.",
             actionText: "Done",
           },
           error: {
