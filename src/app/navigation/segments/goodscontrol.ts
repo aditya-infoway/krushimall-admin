@@ -3,7 +3,7 @@ import { NavigationTree } from "@/@types/navigation";
 export const goodcontrol: NavigationTree = {
   id: "goodscontrol",
   type: "root",
-  title: "Goods Control MASTER",
+  title: "Inventory",
   path: "/goodscontrol",
   icon: "control",
   childs: [
@@ -19,7 +19,29 @@ export const goodcontrol: NavigationTree = {
       title: "Accessories Inventory",
       path: "/goodscontrol/accessoriesinventory",
     },
-    
-
+    {
+      id: "sparepartinventory",
+      type: "item",
+      title: "Spareparts Inventory",
+      path: "/goodscontrol/sparepartsinventory",
+    },
+    {
+      id: "implementinventory",
+      type: "item",
+      title: "Implement Inventory",
+      path: "/goodscontrol/implementinventory",
+    },
+    { id: "divider-implement", type: "divider" },
+    {
+      id: "stocktransfer-label",
+      type: "title",
+      title: "Stock Transfer",
+    },
+    {
+      id: "vehiclestock",
+      type: "item",
+      title: "Vehicle Stock Transfer",
+      path: "stocktransfer/vehiclestock",
+    },
   ],
 };

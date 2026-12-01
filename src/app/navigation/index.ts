@@ -6,13 +6,13 @@ import { leadmaster } from "./segments/leadmaster";
 // import { item } from "./segments/item";
 import { purchase } from "./segments/purchase";
 import { accounting } from "./segments/accounting";
-// import { goodcontrol } from "./segments/goodscontrol";
+import { goodcontrol } from "./segments/goodscontrol";
 import { report } from "./segments/report";
-import { followups } from "./segments/followups";
-import { bookregister } from "./segments/bookregister";
+// import { followups } from "./segments/followups";
+// import { bookregister } from "./segments/bookregister";
 // import { ledgerreport } from "./segments/ledgerreport";
 
-import { stocktransfer } from "./segments/stocktransfer";
+// import { stocktransfer } from "./segments/stocktransfer";
 import { allot } from "./segments/allot";
 import { logout } from "./segments/logout";
 export const navigation = [
@@ -23,13 +23,13 @@ export const navigation = [
   // enquirysettings,
   // item,
   purchase,
-  stocktransfer,
+  // stocktransfer,
   accounting,
-  bookregister,
+  // bookregister,
   // ledgerreport,
-  // goodcontrol,
+  goodcontrol,
   allot,
   report,
-  followups,
+  // followups,
    logout,
 ];

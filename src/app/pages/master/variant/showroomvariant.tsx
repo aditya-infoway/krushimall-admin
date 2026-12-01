@@ -10,7 +10,6 @@ import {
   MenuItem,
 } from "@headlessui/react";
 import { Fragment, useState, useEffect, useRef } from "react";
-import { RiFileExcel2Fill, RiFilePdfFill } from "react-icons/ri";
 import { useForm, useWatch, Controller } from "react-hook-form";
 import {
   XMarkIcon,
@@ -60,7 +59,13 @@ type FormValues = {
   rtoCharge: string;
   rtoTaxType: string;
   rtoTaxPercent: string;
+  rtoChargeAgriculture: string;
+  rtoChargeAgricultureFamily: string;
+  rtoChargeCommercial: string;
   salesPrice: string;
+  salesPriceAgricultureFamily: string;
+  salesPriceAgriculture: string;
+  salesPriceCommercial: string;
   status: string;
 };
 
@@ -73,16 +78,100 @@ const taxOptions = [
   { id: "28", name: "28%" },
 ];
 
+// Order: Agriculture -> Agriculture with family -> Commercial
 const rtoTaxTypes = [
-  { id: "Agriculture", name: "Agriculture (1%)" },
+  { id: "Agriculture", name: "Agriculture (0%)" },
+  { id: "AgricultureFamily", name: "Agriculture with family (1%)" },
   { id: "Commercial", name: "Commercial (10%)" },
 ];
 
+const rtoChargeFields = [
+  { name: "rtoChargeAgriculture", label: "Agriculture (0%)" },
+  { name: "rtoChargeAgricultureFamily", label: "Agriculture with family (1%)" },
+  { name: "rtoChargeCommercial", label: "Commercial (10%)" },
+] as const;
+
+const salesPriceFields = [
+  { name: "salesPriceAgriculture", label: "Agriculture (0%)" },
+  { name: "salesPriceAgricultureFamily", label: "Agriculture with family (1%)" },
+  { name: "salesPriceCommercial", label: "Commercial (10%)" },
+] as const;
+
 const RTO_TAX_MAP: Record<string, string> = {
-  Agriculture: "1",
+  AgricultureFamily: "1",
+  Agriculture: "0",
   Commercial: "10",
 };
 
+const RTO_TYPE_LABEL: Record<string, string> = {
+  AgricultureFamily: "Agriculture with family",
+  Agriculture: "Agriculture",
+  Commercial: "Commercial",
+};
+
+// Purane records me "Agriculture" ka matlab 1% tha, usse AgricultureFamily treat karte hain
+const normalizeRtoTaxType = (type?: string, percent?: number | string) => {
+  if (!type) return "AgricultureFamily";
+  if (type === "Agriculture" && Number(percent) === 1) return "AgricultureFamily";
+  return type;
+};
+
+// Table cell helpers: RTO / Sales ke teen alag columns
+const fmtRupee = (v: any) =>
+  v !== null && v !== undefined && v !== "" && !Number.isNaN(Number(v))
+    ? `₹${Number(v).toFixed(2)}`
+    : "-";
+
+const getRtoCells = (item: any) => {
+  const hasNew = [
+    item.rtoChargeAgriculture,
+    item.rtoChargeAgricultureFamily,
+    item.rtoChargeCommercial,
+  ].some((v) => v !== null && v !== undefined);
+  if (hasNew) {
+    return {
+      agri: item.rtoChargeAgriculture,
+      family: item.rtoChargeAgricultureFamily,
+      comm: item.rtoChargeCommercial,
+    };
+  }
+  // purane records: single rtoCharge us type ke column me
+  const t = normalizeRtoTaxType(item.rtoTaxType, item.rtoTaxPercent);
+  return {
+    agri: t === "Agriculture" ? item.rtoCharge : null,
+    family: t === "AgricultureFamily" ? item.rtoCharge : null,
+    comm: t === "Commercial" ? item.rtoCharge : null,
+  };
+};
+
+const getSalesCells = (item: any) => {
+  const hasNew = [
+    item.salesPriceAgriculture,
+    item.salesPriceAgricultureFamily,
+    item.salesPriceCommercial,
+  ].some((v) => v !== null && v !== undefined);
+  if (hasNew) {
+    return {
+      agri: item.salesPriceAgriculture,
+      family: item.salesPriceAgricultureFamily,
+      comm: item.salesPriceCommercial,
+    };
+  }
+  const t = normalizeRtoTaxType(item.rtoTaxType, item.rtoTaxPercent);
+  return {
+    agri: t === "Agriculture" ? item.salesPrice : null,
+    family: t === "AgricultureFamily" ? item.salesPrice : null,
+    comm: t === "Commercial" ? item.salesPrice : null,
+  };
+};
+const entriesOptions = [
+  { id: 10, name: "10" },
+  { id: 20, name: "20" },
+  { id: 30, name: "30" },
+  { id: 40, name: "40" },
+  { id: 50, name: "50" },
+  { id: 100, name: "100" },
+];
 const statusOptions = [
   { id: "ACTIVE", name: "On" },
   { id: "INACTIVE", name: "Off" },
@@ -91,6 +180,21 @@ const statusOptions = [
 // ─── Helper: Calculate price with tax ──────────────────────────────────
 const calcWithTax = (price: number, taxPercent: number) =>
   price + (price * taxPercent) / 100;
+
+// ─── Helper: RTO charge = (Ex-Showroom + uska GST) x type ka tax % ─────
+const calcRtoCharge = (
+  exShowroom: number | string,
+  exTaxPercent: number | string,
+  type: string,
+) => {
+  const exWithTax = calcWithTax(
+    Number(exShowroom || 0),
+    Number(exTaxPercent || 0),
+  );
+  return exWithTax > 0
+    ? ((exWithTax * Number(RTO_TAX_MAP[type] ?? 0)) / 100).toFixed(2)
+    : "";
+};
 
 // ─── Custom Combobox Component ──────────────────────────────────────
 const AccessoryCombobox = ({
@@ -367,9 +471,15 @@ export default function ShowroomVariantPage() {
       insurance: "",
       insuranceTaxPercent: "18",
       rtoCharge: "",
-      rtoTaxType: "Agriculture",
+      rtoTaxType: "AgricultureFamily",
       rtoTaxPercent: "1",
+      rtoChargeAgriculture: "",
+      rtoChargeAgricultureFamily: "",
+      rtoChargeCommercial: "",
       salesPrice: "",
+      salesPriceAgricultureFamily: "",
+      salesPriceAgriculture: "",
+      salesPriceCommercial: "",
       status: "ACTIVE",
     },
     mode: "onChange",
@@ -402,8 +512,12 @@ export default function ShowroomVariantPage() {
     control,
     name: "insuranceTaxPercent",
   });
-  const rtoCharge = useWatch({ control, name: "rtoCharge" });
-  const rtoTaxPercent = useWatch({ control, name: "rtoTaxPercent" });
+  const rtoChargeAgriculture = useWatch({ control, name: "rtoChargeAgriculture" });
+  const rtoChargeAgricultureFamily = useWatch({
+    control,
+    name: "rtoChargeAgricultureFamily",
+  });
+  const rtoChargeCommercial = useWatch({ control, name: "rtoChargeCommercial" });
 
   // Find current tax values for Listbox
   const currentPurTax =
@@ -412,37 +526,39 @@ export default function ShowroomVariantPage() {
     taxOptions.find((o) => o.id === exShowroomTaxPercent) || taxOptions[3];
   const currentInsTax =
     taxOptions.find((o) => o.id === insuranceTaxPercent) || taxOptions[3];
-  const displayRtoTotal = (
-    Number(rtoCharge || 0) +
-    (Number(rtoCharge || 0) * Number(rtoTaxPercent || 0)) / 100
-  ).toFixed(2);
 
   // Auto-calculate Sales Price (Purchase price is NOT included)
+  // Sales = Ex-Showroom(+tax) + Insurance(+tax) + Accessories + RTO charge (type wise)
   useEffect(() => {
     const ex = Number(exShowroomPrice || 0);
     const exTax = Number(exShowroomTaxPercent || 0);
     const ins = Number(insurance || 0);
     const insTax = Number(insuranceTaxPercent || 0);
-    const rto = Number(rtoCharge || 0);
-    const rtoTax = Number(rtoTaxPercent || 0);
 
-    const exTotal = calcWithTax(ex, exTax);
-    const insTotal = calcWithTax(ins, insTax);
-    const rtoTotal = calcWithTax(rto, rtoTax);
     const accTotal = accessories.reduce(
       (sum, a) => sum + (a.totalPrice || 0),
       0,
     );
+    const base = calcWithTax(ex, exTax) + calcWithTax(ins, insTax) + accTotal;
 
-    const total = exTotal + insTotal + rtoTotal + accTotal;
-    setValue("salesPrice", total > 0 ? total.toFixed(2) : "");
+    const priceFor = (charge: string) => {
+      const total = base + Number(charge || 0);
+      return total > 0 ? total.toFixed(2) : "";
+    };
+
+    setValue("salesPriceAgriculture", priceFor(rtoChargeAgriculture));
+    setValue("salesPriceAgricultureFamily", priceFor(rtoChargeAgricultureFamily));
+    setValue("salesPriceCommercial", priceFor(rtoChargeCommercial));
+    // legacy salesPrice = Agriculture with family (purana default)
+    setValue("salesPrice", priceFor(rtoChargeAgricultureFamily));
   }, [
     exShowroomPrice,
     exShowroomTaxPercent,
     insurance,
     insuranceTaxPercent,
-    rtoCharge,
-    rtoTaxPercent,
+    rtoChargeAgriculture,
+    rtoChargeAgricultureFamily,
+    rtoChargeCommercial,
     accessories,
     setValue,
   ]);
@@ -453,9 +569,15 @@ export default function ShowroomVariantPage() {
       id: String(variant.id),
       name: variant.name,
     }));
-  const handleRtoTaxTypeChange = (type: string) => {
-    setValue("rtoTaxType", type);
-    setValue("rtoTaxPercent", RTO_TAX_MAP[type] ?? "1");
+  // Ex-Showroom ya uska Tax % badalte hi teeno RTO charge auto-calculate
+  // (Ex-Showroom + GST) x type %  — edit bhi kar sakte ho
+  const autoFillRtoCharges = (exValue: string, exTax: string) => {
+    setValue("rtoChargeAgriculture", calcRtoCharge(exValue, exTax, "Agriculture"));
+    setValue(
+      "rtoChargeAgricultureFamily",
+      calcRtoCharge(exValue, exTax, "AgricultureFamily"),
+    );
+    setValue("rtoChargeCommercial", calcRtoCharge(exValue, exTax, "Commercial"));
   };
 
   const handleOpenAddDrawer = () => {
@@ -485,9 +607,15 @@ export default function ShowroomVariantPage() {
       insurance: "",
       insuranceTaxPercent: "18",
       rtoCharge: "",
-      rtoTaxType: "Agriculture",
+      rtoTaxType: "AgricultureFamily",
       rtoTaxPercent: "1",
+      rtoChargeAgriculture: "",
+      rtoChargeAgricultureFamily: "",
+      rtoChargeCommercial: "",
       salesPrice: "",
+      salesPriceAgricultureFamily: "",
+      salesPriceAgriculture: "",
+      salesPriceCommercial: "",
       status: "ACTIVE",
     });
 
@@ -513,6 +641,11 @@ export default function ShowroomVariantPage() {
 
     setAccessoryErrors({});
 
+    const editRtoTaxType = normalizeRtoTaxType(
+      item.rtoTaxType,
+      item.rtoTaxPercent,
+    );
+
     reset({
       modelId: item.modelId,
       modelName: item.model || "",
@@ -526,9 +659,25 @@ export default function ShowroomVariantPage() {
       insurance: String(item.insurance || ""),
       insuranceTaxPercent: String(item.insuranceTaxPercent || "18"),
       rtoCharge: String(item.rtoCharge || ""),
-      rtoTaxType: item.rtoTaxType || "Agriculture",
-      rtoTaxPercent: String(item.rtoTaxPercent || "1"),
+      rtoTaxType: editRtoTaxType,
+      // 0% valid value hai, isliye || ki jagah ?? use kiya
+      rtoTaxPercent: String(
+        item.rtoTaxPercent ?? RTO_TAX_MAP[editRtoTaxType] ?? "0",
+      ),
+      rtoChargeAgriculture: String(
+        item.rtoChargeAgriculture ?? calcRtoCharge(item.exShowroomPrice, item.exShowroomTaxPercent, "Agriculture"),
+      ),
+      rtoChargeAgricultureFamily: String(
+        item.rtoChargeAgricultureFamily ??
+          calcRtoCharge(item.exShowroomPrice, item.exShowroomTaxPercent, "AgricultureFamily"),
+      ),
+      rtoChargeCommercial: String(
+        item.rtoChargeCommercial ?? calcRtoCharge(item.exShowroomPrice, item.exShowroomTaxPercent, "Commercial"),
+      ),
       salesPrice: String(item.salesPrice || ""),
+      salesPriceAgricultureFamily: String(item.salesPriceAgricultureFamily || ""),
+      salesPriceAgriculture: String(item.salesPriceAgriculture || ""),
+      salesPriceCommercial: String(item.salesPriceCommercial || ""),
       status: item.status,
     });
 
@@ -692,11 +841,18 @@ export default function ShowroomVariantPage() {
         exShowroomTaxPercent: Number(data.exShowroomTaxPercent),
         insurance: Number(data.insurance),
         insuranceTaxPercent: Number(data.insuranceTaxPercent),
-        rtoCharge: Number(data.rtoCharge),
-        rtoTaxType: data.rtoTaxType,
-        rtoTaxPercent: Number(data.rtoTaxPercent),
+        // legacy fields (Agriculture with family default)
+        rtoCharge: Number(data.rtoChargeAgricultureFamily || 0),
+        rtoTaxType: "AgricultureFamily",
+        rtoTaxPercent: 1,
+        rtoChargeAgriculture: Number(data.rtoChargeAgriculture || 0),
+        rtoChargeAgricultureFamily: Number(data.rtoChargeAgricultureFamily || 0),
+        rtoChargeCommercial: Number(data.rtoChargeCommercial || 0),
         accessories: accessories.filter((a) => a.name.trim() !== ""),
         salesPrice: Number(data.salesPrice),
+        salesPriceAgricultureFamily: Number(data.salesPriceAgricultureFamily || 0),
+        salesPriceAgriculture: Number(data.salesPriceAgriculture || 0),
+        salesPriceCommercial: Number(data.salesPriceCommercial || 0),
         status: data.status,
       };
 
@@ -737,12 +893,18 @@ export default function ShowroomVariantPage() {
     return matchesSearch && matchesModel && matchesVariant;
   });
 
-  const totalItems = filteredData.length;
-  const totalPages = Math.ceil(totalItems / itemsPerPage);
-  const currentItems = filteredData.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage,
-  );
+const totalItems = filteredData.length;
+const totalPages = Math.ceil(totalItems / itemsPerPage);
+const indexOfLastItem = currentPage * itemsPerPage;
+const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+const currentItems = filteredData.slice(indexOfFirstItem, indexOfLastItem);
+
+// delete ke baad page khali na rahe
+useEffect(() => {
+  if (currentPage > totalPages && totalPages > 0) {
+    setCurrentPage(totalPages);
+  }
+}, [filteredData, currentPage, totalPages]);
 
   const modelFilterOptions = [
     { id: "All", name: "All Models" },
@@ -808,7 +970,6 @@ export default function ShowroomVariantPage() {
       </div>
 
       {/* Filters - Model + Variant */}
-      {/* Filters - Model + Variant */}
       {showFilterBar && (
         <div className="dark:bg-dark-700 dark:border-dark-500 rounded-xl border border-gray-200 bg-white p-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -863,7 +1024,7 @@ export default function ShowroomVariantPage() {
         <div className="overflow-x-auto">
           <Table
             hoverable
-            className="w-full min-w-[900px] text-left [&_.table-th]:font-semibold"
+            className="w-full min-w-[1500px] border-collapse text-left [&_.table-th]:font-semibold [&_td]:border [&_td]:border-gray-200 [&_th]:border [&_th]:border-gray-200 dark:[&_td]:border-dark-600 dark:[&_th]:border-dark-600"
           >
             <THead className="dark:bg-dark-700/60 dark:border-dark-600 border-b border-gray-200 bg-gray-100">
               <Tr>
@@ -896,11 +1057,23 @@ export default function ShowroomVariantPage() {
                 <Th className="py-3.5 text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400">
                   Insurance
                 </Th>
-                <Th className="py-3.5 text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400">
-                  RTO
+                <Th className="py-3.5 text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400 whitespace-nowrap">
+                  RTO Agriculture
                 </Th>
-                <Th className="py-3.5 text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400">
-                  Sales Price
+                <Th className="py-3.5 text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400 whitespace-nowrap">
+                  RTO Agri+Family
+                </Th>
+                <Th className="py-3.5 text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400 whitespace-nowrap">
+                  RTO Commercial
+                </Th>
+                <Th className="py-3.5 text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400 whitespace-nowrap">
+                  Sales Agriculture
+                </Th>
+                <Th className="py-3.5 text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400 whitespace-nowrap">
+                  Sales Agri+Family
+                </Th>
+                <Th className="py-3.5 text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400 whitespace-nowrap">
+                  Sales Commercial
                 </Th>
                 <Th className="w-20 py-3.5 text-center text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400">
                   Actions
@@ -927,12 +1100,12 @@ export default function ShowroomVariantPage() {
                     />
                   </Td>
                   <Td className="py-4 font-medium text-gray-500">
-                    {(currentPage - 1) * itemsPerPage + index + 1}
+               {indexOfFirstItem + index + 1}
                   </Td>
-                  <Td className="py-4 font-medium text-gray-900 dark:text-gray-400">
+                  <Td className="max-w-[240px] min-w-[250px] !whitespace-normal break-words py-4 font-medium text-gray-900 dark:text-gray-400">
                     {item.variantName}
                   </Td>
-                  <Td className="py-4 font-medium text-gray-900 dark:text-gray-400">
+                  <Td className="max-w-[200px] min-w-[140px] !whitespace-normal break-words py-4 font-medium text-gray-900 dark:text-gray-400">
                     {item.model}
                   </Td>
                   <Td className="py-4 font-medium text-gray-900 dark:text-gray-400">
@@ -944,12 +1117,24 @@ export default function ShowroomVariantPage() {
                   <Td className="py-4 font-medium text-gray-900 dark:text-gray-400">
                     ₹{item.insurance} ({item.insuranceTaxPercent}%)
                   </Td>
-                  <Td className="py-4 font-medium text-gray-900 dark:text-gray-400">
-                    ₹{item.rtoCharge} ({item.rtoTaxType} {item.rtoTaxPercent}%)
-                  </Td>
-                  <Td className="text-primary-600 py-4 font-semibold">
-                    ₹{item.salesPrice}
-                  </Td>
+                  {(() => {
+                    const rto = getRtoCells(item);
+                    const sales = getSalesCells(item);
+                    const rtoCls =
+                      "py-4 whitespace-nowrap font-medium text-gray-900 dark:text-gray-400";
+                    const salesCls =
+                      "text-primary-600 py-4 whitespace-nowrap font-semibold";
+                    return (
+                      <>
+                        <Td className={rtoCls}>{fmtRupee(rto.agri)}</Td>
+                        <Td className={rtoCls}>{fmtRupee(rto.family)}</Td>
+                        <Td className={rtoCls}>{fmtRupee(rto.comm)}</Td>
+                        <Td className={salesCls}>{fmtRupee(sales.agri)}</Td>
+                        <Td className={salesCls}>{fmtRupee(sales.family)}</Td>
+                        <Td className={salesCls}>{fmtRupee(sales.comm)}</Td>
+                      </>
+                    );
+                  })()}
                   <Td className="py-4 text-center">
                     <Menu as="div" className="relative inline-block text-left">
                       <MenuButton className="dark:hover:bg-dark-600 inline-flex size-8 items-center justify-center rounded-lg hover:bg-gray-100">
@@ -996,7 +1181,7 @@ export default function ShowroomVariantPage() {
               ))}
               {currentItems.length === 0 && (
                 <Tr>
-                  <Td colSpan={10} className="py-12 text-center text-gray-400">
+                  <Td colSpan={14} className="py-12 text-center text-gray-400">
                     No variants found
                   </Td>
                 </Tr>
@@ -1004,43 +1189,112 @@ export default function ShowroomVariantPage() {
             </TBody>
           </Table>
         </div>
-        {totalItems > 0 && (
-          <div className="dark:border-dark-700 dark:bg-dark-800 flex items-center justify-center rounded-b-xl border-t border-gray-200 bg-white px-4 py-3">
-            <div className="flex space-x-2">
-              <Button
-                variant="outlined"
-                className="px-3 py-1 text-sm"
-                onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
-                disabled={currentPage === 1}
-              >
-                <ChevronLeftIcon className="size-4" />
-              </Button>
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                (page) => (
-                  <Button
-                    key={page}
-                    variant={page === currentPage ? "filled" : "outlined"}
-                    color={page === currentPage ? "primary" : "neutral"}
-                    className="px-3 py-1 text-sm"
-                    onClick={() => setCurrentPage(page)}
-                  >
-                    {page}
-                  </Button>
-                ),
-              )}
-              <Button
-                variant="outlined"
-                className="px-3 py-1 text-sm"
-                onClick={() =>
-                  setCurrentPage((p) => Math.min(p + 1, totalPages))
-                }
-                disabled={currentPage === totalPages}
-              >
-                <ChevronRightIcon className="size-4" />
-              </Button>
-            </div>
-          </div>
-        )}
+     {totalItems > 0 && (
+  <div className="dark:border-dark-700 dark:bg-dark-800 flex flex-col gap-4 rounded-b-xl border-t border-gray-200 bg-white px-4 py-4 md:flex-row md:items-center">
+    {/* Column 1: Show entries */}
+    <div className="order-1 flex items-center justify-center gap-2 text-sm text-gray-600 md:w-1/3 md:justify-start dark:text-gray-400">
+      <span>Show</span>
+      <div className="w-20">
+        <Menu as="div" className="relative inline-block w-full text-left">
+          <MenuButton className="dark:border-dark-600 dark:bg-dark-700 flex w-full items-center justify-between rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700 shadow-sm focus:outline-none dark:text-gray-200">
+            <span>{itemsPerPage}</span>
+            <svg className="ml-2 h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+              <path
+                fillRule="evenodd"
+                d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+                clipRule="evenodd"
+              />
+            </svg>
+          </MenuButton>
+          <Transition
+            as={Fragment}
+            enter="transition ease-out duration-100"
+            enterFrom="transform opacity-0 scale-95"
+            enterTo="transform opacity-100 scale-100"
+            leave="transition ease-in duration-75"
+            leaveFrom="transform opacity-100 scale-100"
+            leaveTo="transform opacity-0 scale-95"
+          >
+            <MenuItems
+              anchor="bottom start"
+              className="dark:bg-dark-700 dark:border-dark-600 z-[200] w-20 space-y-0.5 rounded-lg border border-gray-200 bg-white p-1 shadow-xl ring-1 ring-black/5 [--anchor-gap:6px] focus:outline-none"
+            >
+              {entriesOptions.map((opt) => (
+                <MenuItem key={opt.id}>
+                  {({ active }) => (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setItemsPerPage(opt.id);
+                        setCurrentPage(1);
+                      }}
+                      className={`flex w-full items-center justify-between rounded-md px-3 py-1.5 text-sm font-medium ${
+                        opt.id === itemsPerPage
+                          ? "bg-primary-500 text-white"
+                          : active
+                            ? "dark:bg-dark-600 bg-gray-100 text-gray-900 dark:text-white"
+                            : "text-gray-700 dark:text-gray-200"
+                      }`}
+                    >
+                      {opt.name}
+                    </button>
+                  )}
+                </MenuItem>
+              ))}
+            </MenuItems>
+          </Transition>
+        </Menu>
+      </div>
+      <span>entries</span>
+    </div>
+
+    {/* Column 2: Page navigation */}
+    <div className="order-2 flex justify-center md:w-1/3">
+      <div className="dark:border-dark-700 dark:bg-dark-800 inline-flex items-center space-x-1 rounded-lg border border-gray-200 bg-white p-1 shadow-sm">
+        <button
+          type="button"
+          onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+          disabled={currentPage === 1}
+          className="dark:hover:bg-dark-700 inline-flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-transparent dark:text-gray-400"
+        >
+          <ChevronLeftIcon className="size-4" />
+        </button>
+
+        {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+          <button
+            key={page}
+            type="button"
+            onClick={() => setCurrentPage(page)}
+            className={`inline-flex size-8 items-center justify-center rounded-md text-sm font-medium transition-colors ${
+              page === currentPage
+                ? "bg-primary-500 text-white"
+                : "dark:hover:bg-dark-700 text-gray-600 hover:bg-gray-100 dark:text-gray-300"
+            }`}
+          >
+            {page}
+          </button>
+        ))}
+
+        <button
+          type="button"
+          onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
+          disabled={currentPage === totalPages}
+          className="dark:hover:bg-dark-700 inline-flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-transparent dark:text-gray-400"
+        >
+          <ChevronRightIcon className="size-4" />
+        </button>
+      </div>
+    </div>
+
+    {/* Column 3: Stats */}
+    <div className="order-3 flex items-center justify-center text-sm text-gray-500 select-none md:w-1/3 md:justify-end dark:text-gray-400">
+      <span>
+        {indexOfFirstItem + 1} - {Math.min(indexOfLastItem, totalItems)} of{" "}
+        {totalItems} entries
+      </span>
+    </div>
+  </div>
+)}
       </div>
 
       {/* Floating Bulk Actions */}
@@ -1196,6 +1450,7 @@ export default function ShowroomVariantPage() {
                       </label>
                       <Input
                         type="number"
+                        step="any"
                         placeholder="0.00"
                         {...register("purPrice", validationRules.purPrice)}
                         error={errors?.purPrice?.message}
@@ -1230,11 +1485,13 @@ export default function ShowroomVariantPage() {
                       </label>
                       <Input
                         type="number"
+                        step="any"
                         placeholder="0.00"
-                        {...register(
-                          "exShowroomPrice",
-                          validationRules.exShowroomPrice,
-                        )}
+                        {...register("exShowroomPrice", {
+                          ...validationRules.exShowroomPrice,
+                          onChange: (e: any) =>
+                            autoFillRtoCharges(e.target.value, exShowroomTaxPercent),
+                        })}
                         error={errors?.exShowroomPrice?.message}
                       />
                     </div>
@@ -1248,6 +1505,7 @@ export default function ShowroomVariantPage() {
                         onChange={(opt: any) => {
                           setValue("exShowroomTaxPercent", opt.id);
                           trigger("exShowroomTaxPercent");
+                          autoFillRtoCharges(exShowroomPrice, opt.id);
                         }}
                         displayField="name"
                       />
@@ -1267,6 +1525,7 @@ export default function ShowroomVariantPage() {
                       </label>
                       <Input
                         type="number"
+                        step="any"
                         placeholder="0.00"
                         {...register("insurance", validationRules.insurance)}
                         error={errors?.insurance?.message}
@@ -1293,66 +1552,25 @@ export default function ShowroomVariantPage() {
                     </div>
                   </div>
 
-                  {/* RTO Section */}
-                  <div className="dark:border-dark-600 space-y-4 rounded-lg border border-gray-200 p-4">
-                    {/* RTO Tax Type */}
-                    <div>
-                      <span className="mb-2 block text-sm font-medium">
-                        RTO Tax Type
-                      </span>
-                      <div className="flex gap-6">
-                        {rtoTaxTypes.map((t) => (
-                          <label
-                            key={t.id}
-                            className="flex cursor-pointer items-center gap-2 text-sm"
-                          >
-                            <input
-                              type="radio"
-                              name="rtoTaxType"
-                              value={t.id}
-                              checked={formRtoTaxType === t.id}
-                              onChange={() => handleRtoTaxTypeChange(t.id)}
-                              className="accent-primary-600 size-4"
-                            />{" "}
-                            {t.name}
+                  {/* RTO Charges (Ex-Showroom x tax % se auto) */}
+                  <div className="dark:border-dark-600 rounded-lg border border-gray-200 p-4">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                      {rtoChargeFields.map((f) => (
+                        <div key={f.name}>
+                          <label className="mb-2 block text-sm font-medium">
+                            {f.label}
                           </label>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* RTO Charge and Tax % in same row */}
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="mb-2 block text-sm font-medium">
-                          RTO Charge (₹)
-                        </label>
-                        <Input
-                          type="number"
-                          placeholder="0.00"
-                          {...register("rtoCharge", validationRules.rtoCharge)}
-                          error={errors?.rtoCharge?.message}
-                        />
-                      </div>
-                      <div>
-                        <span className="mb-2 block text-sm font-medium">
-                          Tax %
-                        </span>
-                        <div className="dark:border-dark-600 dark:bg-dark-800 dark:text-dark-200 flex h-10 items-center rounded-lg border border-gray-200 bg-gray-50 px-3 text-sm font-semibold text-gray-700">
-                          {formRtoTaxType === "Commercial" ? "10%" : "1%"}
+                          <Input
+                            type="number"
+                            step="any"
+                            placeholder="0.00"
+                            {...register(f.name)}
+                          />
                         </div>
-                      </div>
-                      <div>
-                        <label className="mb-2 block text-sm font-medium">
-                          RTO Total (Charge + Tax)
-                        </label>
-                        <Input
-                          type="text"
-                          readOnly
-                          value={`₹ ${displayRtoTotal}`}
-                        />
-                      </div>
+                      ))}
                     </div>
                   </div>
+
 
                   {/* Accessories with Error Messages */}
                   <div>
@@ -1406,6 +1624,7 @@ export default function ShowroomVariantPage() {
                           />
                           <Input
                             type="number"
+                            step="any"
                             placeholder="Price"
                             value={acc.price || ""}
                             onChange={(e) =>
@@ -1415,6 +1634,7 @@ export default function ShowroomVariantPage() {
                           />
                           <Input
                             type="number"
+                            step="any"
                             placeholder="Tax %"
                             value={acc.taxPercent || ""}
                             onChange={(e) =>
@@ -1472,17 +1692,26 @@ export default function ShowroomVariantPage() {
                       </div>
                     ))}
                   </div>
-                  {/* Sales Price */}
-                  <div>
-                    <label className="mb-2 block text-sm font-medium">
-                      Sales Price (₹)
-                    </label>
-                    <Input
-                      type="number"
-                      readOnly
-                      {...register("salesPrice")}
-                      className="text-lg font-bold"
-                    />
+                </div>
+                {/* Sales Prices - fixed at bottom (form scroll hoga, ye nahi) */}
+                <div className="border-primary-200 bg-primary-50 dark:border-primary-800 dark:bg-primary-900/20 shrink-0 space-y-2 border-t px-5 pt-3 pb-4">
+                  <span className="text-primary-700 dark:text-primary-300 block text-sm font-semibold">
+                    Sales Price (₹)
+                  </span>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    {salesPriceFields.map((f) => (
+                      <div key={f.name}>
+                        <label className="mb-1 block text-xs font-medium text-gray-600 dark:text-gray-300">
+                          {f.label}
+                        </label>
+                        <Input
+                          type="number"
+                          readOnly
+                          {...register(f.name)}
+                          className="text-lg font-bold"
+                        />
+                      </div>
+                    ))}
                   </div>
                 </div>
                 <div className="dark:border-dark-600 flex justify-end gap-3 border-t p-5">

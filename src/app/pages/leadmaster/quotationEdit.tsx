@@ -93,7 +93,38 @@ type QuotationData = {
   notes: string;
   terms: string;
 };
+const customerTypeOptions = [
+  { id: "Agriculture", name: "Agriculture" },
+  { id: "AgricultureFamily", name: "Agriculture with family" },
+  { id: "Commercial", name: "Commercial" },
+];
 
+const getRtoChargeByType = (variant: any, customerType?: string | null) => {
+  if (!variant) return 0;
+  switch (customerType) {
+    case "Agriculture":
+      return Number(variant.rtoChargeAgriculture) || 0;
+    case "Commercial":
+      return Number(variant.rtoChargeCommercial) || 0;
+    case "AgricultureFamily":
+      return Number(variant.rtoChargeAgricultureFamily) || 0;
+    default:
+      // purane leads (type null): legacy value
+      return (
+        Number(variant.rtoChargeAgricultureFamily) ||
+        Number(variant.rtoCharge) ||
+        0
+      );
+  }
+};
+const getAccessoryTotal = (item: any) => {
+  const saved = Number(item.totalPrice);
+  if (saved) return saved;
+
+  const qty = Number(item.qty || item.quantity || 1);
+  const sub = Number(item.price || 0) * qty;
+  return sub + (sub * Number(item.taxPercent || 0)) / 100;
+};
 const QuotationEdit = () => {
   const navigate = useNavigate();
   const { id } = useParams();
@@ -113,25 +144,26 @@ const QuotationEdit = () => {
   const [selectedModel, setSelectedModel] = useState<any>(null);
   const [selectedVariant, setSelectedVariant] = useState<any>(null);
   const [selectedColour, setSelectedColour] = useState<any>(null);
+  const [selectedCustomerType, setSelectedCustomerType] = useState<any>(null);
   const fetchModels = async () => {
     const res = await apiHelper.get("/model");
 
     setModels(res.data);
   };
 
-const fetchVariants = async (modelId?: number) => {
-  const res = await apiHelper.get("/showroom-variant");
+  const fetchVariants = async (modelId?: number) => {
+    const res = await apiHelper.get("/showroom-variant");
 
-  const data = res.data || [];
+    const data = res.data || [];
 
-  setAllVariants(data);
+    setAllVariants(data);
 
-  if (modelId) {
-    setVariants(
-      data.filter((item: any) => Number(item.modelId) === Number(modelId))
-    );
-  }
-};
+    if (modelId) {
+      setVariants(
+        data.filter((item: any) => Number(item.modelId) === Number(modelId)),
+      );
+    }
+  };
   const fetchColours = async () => {
     const res = await apiHelper.get("/colours");
 
@@ -153,15 +185,15 @@ const fetchVariants = async (modelId?: number) => {
 
       const lead = res.data.data ?? res.data;
 
-      console.log("Lead:", lead);
-
       setQuotation(lead);
 
       // Set selected values for Comboboxes
       setSelectedModel(lead.model || null);
       setSelectedVariant(lead.showroomVariant || null);
       setSelectedColour(lead.colour || null);
-
+      setSelectedCustomerType(
+        customerTypeOptions.find((o) => o.id === lead.customerType) || null,
+      );
       if (lead.model?.id) {
         await fetchVariants(lead.model.id);
       }
@@ -169,30 +201,28 @@ const fetchVariants = async (modelId?: number) => {
       if (lead.showroomVariant) {
         setShowroomVariant(lead.showroomVariant);
 
-       const selectedAccessories = lead.selectedAccessories || [];
+        const selectedAccessories = lead.selectedAccessories || [];
 
-const hasSavedAccessories = lead.hasQuotationHistory;
+        const hasSavedAccessories = lead.hasQuotationHistory;
 
-setAccessories(
-  (lead.showroomVariant.accessories || []).map((item: any) => {
-    const selected = selectedAccessories.find(
-      (a: any) => Number(a.accessoryId) === Number(item.accessoryId)
-    );
+        setAccessories(
+          (lead.showroomVariant.accessories || []).map((item: any) => {
+            const selected = selectedAccessories.find(
+              (a: any) => Number(a.accessoryId) === Number(item.accessoryId),
+            );
 
-    return {
-      ...item,
-      name:
-        item.accessory?.itemName ||
-        item.accessory?.accessoryName ||
-        "",
-      quantity: item.qty || 1,
+            return {
+              ...item,
+              name:
+                item.accessory?.itemName || item.accessory?.accessoryName || "",
+              quantity: item.qty || 1,
 
-      // First quotation -> all ON
-      // Edited quotation -> use saved state
-      selected: hasSavedAccessories ? !!selected : true,
-    };
-  })
-);
+              // First quotation -> all ON
+              // Edited quotation -> use saved state
+              selected: hasSavedAccessories ? !!selected : true,
+            };
+          }),
+        );
       }
     } catch (error) {
       console.error(error);
@@ -249,9 +279,6 @@ setAccessories(
     setSelectedColour(colour);
   };
   // Calculate totals
- 
-
- 
 
   // Toggle accessory selection
   const toggleAccessory = (index: number) => {
@@ -262,120 +289,76 @@ setAccessories(
 
   // Update accessory quantity
 
-
   // Save quotation
-const handleSave = async () => {
-  try {
-    if (
-      !selectedModel?.id ||
-      !selectedVariant?.id ||
-      !selectedColour?.id
-    ) {
+  const handleSave = async () => {
+    try {
+      if (!selectedModel?.id || !selectedVariant?.id || !selectedColour?.id) {
+        toast.error("Please select model, variant and colour");
+        return;
+      }
+      if (!selectedCustomerType?.id) {
+        toast.error("Please select customer type");
+        return;
+      }
+      setSaving(true);
+
+      // Send only toggle-ON accessories
+      const selectedAccessories = accessories
+        .filter((item: any) => item.selected === true)
+        .map((item: any) => ({
+          // ShowroomVariantAccessory ID
+          id: Number(item.id),
+
+          // Master Accessory ID
+          accessoryId: Number(item.accessoryId || item.accessory?.id),
+
+          // Accessory name
+          name:
+            item.accessory?.itemName ||
+            item.accessory?.name ||
+            item.name ||
+            "Accessory",
+
+          qty: Number(item.qty || item.quantity) || 1,
+
+          price: Number(item.price) || 0,
+
+          taxPercent: Number(item.taxPercent) || 0,
+
+          totalPrice: Number(item.totalPrice) || 0,
+        }));
+
+      const payload = {
+        modelId: Number(selectedModel.id),
+
+        showroomVariantId: Number(selectedVariant.id),
+
+        colourId: Number(selectedColour.id),
+        customerType: selectedCustomerType.id,
+        selectedAccessories,
+      };
+
+      console.log("UPDATE QUOTATION PAYLOAD:", payload);
+
+      const response = await apiHelper.put(`/leads/${id}/quotation`, payload);
+
+      console.log("UPDATE QUOTATION RESPONSE:", response.data);
+
+      toast.success(response.data.message || "Quotation updated successfully");
+
+      navigate("/leadmaster/leadbuilder");
+    } catch (error: any) {
+      console.error("UPDATE QUOTATION ERROR:", error);
+
+      console.error("BACKEND ERROR:", error?.response?.data);
+
       toast.error(
-        "Please select model, variant and colour",
+        error?.response?.data?.message || "Failed to update quotation",
       );
-      return;
+    } finally {
+      setSaving(false);
     }
-
-    setSaving(true);
-
-    // Send only toggle-ON accessories
-    const selectedAccessories = accessories
-      .filter(
-        (item: any) =>
-          item.selected === true,
-      )
-      .map((item: any) => ({
-        // ShowroomVariantAccessory ID
-        id: Number(item.id),
-
-        // Master Accessory ID
-        accessoryId: Number(
-          item.accessoryId ||
-            item.accessory?.id,
-        ),
-
-        // Accessory name
-        name:
-          item.accessory?.itemName ||
-          item.accessory?.name ||
-          item.name ||
-          "Accessory",
-
-        qty:
-          Number(
-            item.qty ||
-              item.quantity,
-          ) || 1,
-
-        price:
-          Number(item.price) || 0,
-
-        taxPercent:
-          Number(
-            item.taxPercent,
-          ) || 0,
-
-        totalPrice:
-          Number(
-            item.totalPrice,
-          ) || 0,
-      }));
-
-    const payload = {
-      modelId:
-        Number(selectedModel.id),
-
-      showroomVariantId:
-        Number(selectedVariant.id),
-
-      colourId:
-        Number(selectedColour.id),
-
-      selectedAccessories,
-    };
-
-    console.log(
-      "UPDATE QUOTATION PAYLOAD:",
-      payload,
-    );
-
-    const response =
-      await apiHelper.put(
-        `/leads/${id}/quotation`,
-        payload,
-      );
-
-    console.log(
-      "UPDATE QUOTATION RESPONSE:",
-      response.data,
-    );
-
-    toast.success(
-      response.data.message ||
-        "Quotation updated successfully",
-    );
-
-    navigate("/leadmaster/leadbuilder");
-  } catch (error: any) {
-    console.error(
-      "UPDATE QUOTATION ERROR:",
-      error,
-    );
-
-    console.error(
-      "BACKEND ERROR:",
-      error?.response?.data,
-    );
-
-    toast.error(
-      error?.response?.data?.message ||
-        "Failed to update quotation",
-    );
-  } finally {
-    setSaving(false);
-  }
-};
+  };
 
   // Send quotation
   // const handleSend = async () => {
@@ -434,13 +417,22 @@ const handleSave = async () => {
       Number(showroomVariant?.insuranceTaxPercent || 0)) /
       100;
 
-  const rtoTotal =
-    Number(showroomVariant?.rtoCharge || 0) +
-    (Number(showroomVariant?.rtoCharge || 0) *
-      Number(showroomVariant?.rtoTaxPercent || 0)) /
-      100;
-      const grandTotal =
-  exShowroomTotal + insuranceTotal + rtoTotal;
+  const rtoTotal = getRtoChargeByType(
+    showroomVariant,
+    selectedCustomerType?.id,
+  );
+  // Sirf toggle-ON accessories (tax + qty ke saath, backend jaisa)
+  const accessoriesTotal = accessories
+    .filter((item: any) => item.selected)
+    .reduce((sum: number, item: any) => {
+      const total =
+        Number(item.totalPrice) ||
+        Number(item.price || 0) * Number(item.qty || item.quantity || 1);
+      return sum + total;
+    }, 0);
+
+  const grandTotal =
+    exShowroomTotal + insuranceTotal + rtoTotal + accessoriesTotal;
   return (
     <div className="min-h-screen bg-white p-6 transition-colors duration-200 dark:bg-gray-900">
       {/* Header */}
@@ -457,12 +449,10 @@ const handleSave = async () => {
               Edit Quotation
             </h2>
             <p className="text-sm text-gray-500 dark:text-gray-400">
-           Quotation #
-{quotation.quotationRevision > 0
-  ? `${quotation.quotationNo}/R${quotation.quotationRevision}`
-  : quotation.quotationNo}
-
-
+              Quotation #
+              {quotation.quotationRevision > 0
+                ? `${quotation.quotationNo}/R${quotation.quotationRevision}`
+                : quotation.quotationNo}
             </p>
           </div>
           <div className="ml-4">
@@ -586,6 +576,17 @@ const handleSave = async () => {
               onChange={handleColourChange}
             />
           </div>
+          <div>
+            <Combobox
+              label="Customer Type"
+              data={customerTypeOptions}
+              value={selectedCustomerType}
+              displayField="name"
+              searchFields={["name"]}
+              placeholder="Select Customer Type"
+              onChange={(val: any) => setSelectedCustomerType(val)}
+            />
+          </div>
         </div>
         <div className="my-6 border-t border-gray-300 dark:border-gray-700"></div>
         <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-4">
@@ -601,7 +602,11 @@ const handleSave = async () => {
             readOnly
           />
 
-          <Input label="RTO Amount" value={rtoTotal.toFixed(2)} readOnly />
+          <Input
+            label={selectedCustomerType?.name || "RTO"}
+            value={rtoTotal.toFixed(2)}
+            readOnly
+          />
         </div>
       </div>
 
@@ -645,22 +650,28 @@ const handleSave = async () => {
               </div>
 
               {/* Price */}
+                           {/* Price (tax ke saath) */}
               <div>
                 <label className="mb-1 block text-xs text-gray-500">
-                  Price
+                  Price (with tax
+                  {Number(accessory.taxPercent) > 0
+                    ? ` ${accessory.taxPercent}%`
+                    : ""}
+                  )
                 </label>
 
-                <Input value={accessory.price || ""} readOnly />
+                <Input
+                  value={getAccessoryTotal(accessory).toFixed(2)}
+                  readOnly
+                />
               </div>
             </div>
           ))}
         </div>
       </div>
 
-    
-
       {/* Summary */}
-   <div className="mt-5 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+      <div className="mt-5 flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div className="w-full max-w-md">
           <div className="rounded-lg border border-gray-200 bg-linear-to-br from-blue-50 to-white p-4 shadow-sm dark:border-gray-700 dark:from-gray-800 dark:to-gray-800/50">
             <h3 className="mb-3 text-sm font-semibold text-gray-700 dark:text-gray-300">
@@ -669,10 +680,10 @@ const handleSave = async () => {
             <div className="space-y-2">
               <div className="flex items-center justify-between rounded-lg bg-blue-600/10 p-2 dark:bg-blue-500/20">
                 <span className="text-sm font-bold text-gray-900 dark:text-white">
-                   Total Amount
+                  Total Amount
                 </span>
                 <span className="text-lg font-bold text-blue-600 dark:text-blue-400">
-                   ₹{grandTotal.toLocaleString("en-IN")}
+                  ₹{grandTotal.toLocaleString("en-IN")}
                 </span>
               </div>
             </div>
@@ -682,11 +693,10 @@ const handleSave = async () => {
         {/* Notes & Terms */}
 
         {/* Action Buttons */}
-        <div className="flex w-full max-w-md gap-3 ">
+        <div className="flex w-full max-w-md gap-3">
           <Button
             color="primary"
             onClick={handleSave}
-            
             disabled={saving}
             className="flex-1"
           >
@@ -696,7 +706,6 @@ const handleSave = async () => {
           <Button
             color="success"
             onClick={() => navigate("/leadmaster/leadbuilder")}
-         
             disabled={saving || quotation.status === "Sent"}
             className="flex-1"
           >
