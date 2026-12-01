@@ -236,6 +236,15 @@ const protectedRoutes: RouteObject = {
                 ).default,
               }),
             },
+
+            {
+              path: "implementleadbuilder",
+              lazy: async () => ({
+                Component: (
+                  await import("@/app/pages/leadmaster/implementleadbuilder/leadbuilder")
+                ).default,
+              }),
+            },
           ],
         },
 
@@ -524,7 +533,7 @@ const protectedRoutes: RouteObject = {
                     ).default,
                   }),
                 },
-                 {
+                {
                   path: "inward/:id",
                   lazy: async () => ({
                     Component: (

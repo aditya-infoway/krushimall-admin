@@ -60,7 +60,7 @@ interface ReviewSummaryType {
   enquiryType: string;
   enquirySource: string;
   bookingDate: string;
-  // customerRating: string;
+  customerType: string;
   followUpDate: string;
   enquiryStatus: string;
   dmsEnquiryNo: string;
@@ -300,7 +300,7 @@ function CreateAccountModal({
       hasError ? "border-orange-500 dark:border-orange-500" : "border-gray-300"
     }`;
 
- return (
+  return (
     <Transition show={isOpen} as={Fragment}>
       <Dialog as="div" className="relative z-[1000]" onClose={onClose}>
         {/* Backdrop */}
@@ -392,7 +392,10 @@ function CreateAccountModal({
                                 placeholder="Mobile"
                                 value={field.value}
                                 onChange={field.onChange}
-                                className={inputClass("mobile", !!errors.mobile)}
+                                className={inputClass(
+                                  "mobile",
+                                  !!errors.mobile,
+                                )}
                               />
                             )}
                           />
@@ -429,7 +432,10 @@ function CreateAccountModal({
                                   } | null,
                                 ) => {
                                   field.onChange(selected?.value || "");
-                                  setValue("countryName", selected?.label || "");
+                                  setValue(
+                                    "countryName",
+                                    selected?.label || "",
+                                  );
                                   setCountry(selected?.value || "");
                                   setValue("stateCode", "");
                                   setValue("stateName", "");
@@ -479,7 +485,10 @@ function CreateAccountModal({
                                     } | null,
                                   ) => {
                                     field.onChange(selected?.value || "");
-                                    setValue("stateName", selected?.label || "");
+                                    setValue(
+                                      "stateName",
+                                      selected?.label || "",
+                                    );
                                     setState(selected?.value || "");
                                     setValue("district", "");
                                     setValue("city", "");
@@ -1076,8 +1085,8 @@ function ReviewLeadSummaryStep({
     if (!form.enquirySource)
       newErrors.enquirySource = "Enquiry Source is required";
     if (!form.bookingDate) newErrors.bookingDate = "Booking Date is required";
-    // if (!form.customerRating)
-    //   newErrors.customerRating = "Customer Rating is required";
+    if (!form.customerType)
+      newErrors.customerType = "Customer Type is required";
     if (!form.followUpDate)
       newErrors.followUpDate = "Follow Up Date is required";
     if (!form.enquiryStatus)
@@ -1393,6 +1402,30 @@ function ReviewLeadSummaryStep({
           {errors.bookingDate && (
             <span className="text-xs text-orange-500">
               {errors.bookingDate}
+            </span>
+          )}
+        </div>
+        {/* Customer Type */}
+        <div className="flex flex-col gap-1">
+          <label className="dark:text-dark-200 text-sm font-medium text-gray-700">
+            Customer Type <span className="text-red-500">*</span>
+          </label>
+          <Combobox
+            data={customerTypeOptions}
+            displayField="label"
+            searchFields={["label"]}
+            value={
+              customerTypeOptions.find((o) => o.value === form.customerType) ||
+              null
+            }
+            onChange={(val: { label: string; value: string } | null) =>
+              handleChange("customerType", val?.value || "")
+            }
+            placeholder="Select Customer Type"
+          />
+          {errors.customerType && (
+            <span className="text-xs text-orange-500">
+              {errors.customerType}
             </span>
           )}
         </div>
@@ -1805,6 +1838,11 @@ function ReviewLeadSummaryStep({
     </div>
   );
 }
+const customerTypeOptions = [
+  { label: "Agriculture", value: "Agriculture" },
+  { label: "Agriculture with family", value: "AgricultureFamily" },
+  { label: "Commercial", value: "Commercial" },
+];
 function FinanceDetailsStep({
   financeDetails,
   setFinanceDetails,
@@ -2063,7 +2101,7 @@ export function LeadDetailsModal({
     enquiryType: "",
     enquirySource: "",
     bookingDate: "",
-    // customerRating: "",
+    customerType: "",
     followUpDate: "",
     enquiryStatus: "",
     dmsEnquiryNo: "",
@@ -2421,7 +2459,7 @@ export function LeadDetailsModal({
   return (
     <>
       <Transition show={isOpen} as={Fragment}>
-   <Dialog as="div" className="relative z-[999]" onClose={onClose}>
+        <Dialog as="div" className="relative z-[999]" onClose={onClose}>
           {/* Backdrop */}
           <Transition.Child
             as={Fragment}
