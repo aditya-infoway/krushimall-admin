@@ -7,7 +7,7 @@ export const leadmaster: NavigationTree = {
   icon: "leadbuilder",
   path: "/leadmaster",
   childs: [
-    { id: "divider-implement", type: "divider" },
+
     // Goods Control Master section
     {
       id: "Tractor-label",
@@ -80,5 +80,6 @@ export const leadmaster: NavigationTree = {
       title: "Today Followups",
       path: "followups/todayfollowups",
     },
+    
   ],
 };
