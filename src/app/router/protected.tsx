@@ -301,6 +301,22 @@ const protectedRoutes: RouteObject = {
                 ).default,
               }),
             },
+            {
+              path: "deliverychallan",
+              lazy: async () => ({
+                Component: (
+                  await import("@/app/pages/leadmaster/deliverychallan/deliverychallan")
+                ).default,
+              }),
+            },
+            {
+              path: "deliverychallan/create",
+              lazy: async () => ({
+                Component: (
+                  await import("@/app/pages/leadmaster/deliverychallan/createchallan")
+                ).default,
+              }),
+            },
           ],
         },
 

@@ -178,6 +178,10 @@ const SparePartsPurchaseBill: React.FC = () => {
   // ── Create Account drawer state ──────────────────────────────────────
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [accountForm, setAccountForm] = useState<NewAccountData>(emptyAccount);
+  const [accountTouched, setAccountTouched] = useState(false);
+  const [accountErrors, setAccountErrors] = useState<
+    Partial<Record<keyof NewAccountData, string>>
+  >({});
   const countryOptions = useMemo(
     () =>
       Country.getAllCountries().map(({ isoCode, name }) => ({
@@ -397,7 +401,14 @@ const SparePartsPurchaseBill: React.FC = () => {
       value: "Sundry Creditor (internal)",
     },
   ];
+  const drCrOptions = [
+    { label: "Dr", value: "Dr" },
+    { label: "Cr", value: "Cr" },
+  ];
 
+  const isCreditorGroup =
+    accountForm.group === "Sundry Creditors" ||
+    accountForm.group === "Sundry Creditor (internal)";
   // ── Draft Row Handlers ───────────────────────────────────────────────
   const calculateNetAmount = (qty: number, price: number, gst: number) => {
     const basicAmount = qty * price;
@@ -541,7 +552,154 @@ const SparePartsPurchaseBill: React.FC = () => {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
+  const updateAccountForm = (key: keyof NewAccountData, value: string) =>
+    setAccountForm((f) => ({ ...f, [key]: value }));
 
+  const getAccountError = (field: keyof NewAccountData) => {
+    if (!accountTouched) return "";
+    switch (field) {
+      case "accountName":
+        return !accountForm.accountName.trim()
+          ? "Account Name is required"
+          : "";
+      case "group":
+        return !accountForm.group ? "Group is required" : "";
+      case "openingBalance":
+        return isCreditorGroup && !accountForm.openingBalance.trim()
+          ? "Opening Balance is required"
+          : "";
+      case "drCr":
+        return isCreditorGroup && !accountForm.drCr
+          ? "Dr / Cr is required"
+          : "";
+      case "mobile":
+        if (!accountForm.mobile.trim()) return "Mobile is required";
+        if (!/^[0-9]{10}$/.test(accountForm.mobile))
+          return "Mobile must be 10 digits";
+        return "";
+      case "countryCode":
+        return !accountForm.countryCode ? "Country is required" : "";
+      case "stateCode":
+        return !accountForm.stateCode ? "State is required" : "";
+      case "district":
+        return !accountForm.district ? "District is required" : "";
+      case "city":
+        return !accountForm.city ? "City is required" : "";
+      case "address":
+        return !accountForm.address.trim() ? "Address is required" : "";
+      case "panCard":
+        return !accountForm.panCard.trim() ? "PAN Card is required" : "";
+      case "aadharCard":
+        return !accountForm.aadharCard.trim() ? "Aadhar Card is required" : "";
+      default:
+        return "";
+    }
+  };
+
+  // field ke neeche error dikhane ka chhota helper
+  const accErr = (field: keyof NewAccountData) =>
+    getAccountError(field) ? (
+      <p className="mt-1 text-xs text-red-500">{getAccountError(field)}</p>
+    ) : null;
+
+  const validateField = (field: keyof NewAccountData, value: string) => {
+    let error = "";
+    if (field === "panCard") {
+      if (!value.trim()) error = "PAN Card is required";
+      else if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/i.test(value))
+        error = "Enter a valid PAN Card number";
+    }
+    if (field === "aadharCard") {
+      if (!value.trim()) error = "Aadhar Card is required";
+      else if (!/^\d{12}$/.test(value))
+        error = "Enter a valid Aadhar Card number";
+    }
+    setAccountErrors((prev) => ({ ...prev, [field]: error }));
+  };
+
+  const closeAccountDrawer = () => {
+    setAccountModalOpen(false);
+    setAccountForm(emptyAccount);
+    setAccountTouched(false);
+    setAccountErrors({});
+  };
+
+  const handleCreateAccount = async () => {
+    try {
+      setAccountTouched(true);
+
+      const required: (keyof NewAccountData)[] = [
+        "accountName",
+        "mobile",
+        "countryCode",
+        "stateCode",
+        "district",
+        "city",
+        "address",
+        "panCard",
+        "aadharCard",
+        "group",
+      ];
+      const missing = required.filter((k) => !String(accountForm[k]).trim());
+
+      if (isCreditorGroup) {
+        if (!accountForm.openingBalance.trim()) missing.push("openingBalance");
+        if (!accountForm.drCr.trim()) missing.push("drCr");
+      }
+
+      if (missing.length > 0) return;
+      if (!/^[0-9]{10}$/.test(accountForm.mobile))
+        return toast.error("Mobile must be 10 digits");
+      if (accountErrors.panCard || accountErrors.aadharCard)
+        return toast.error("Please fix PAN / Aadhar errors");
+
+      const res = await apiHelper.post("/accounts", {
+        accountName: accountForm.accountName,
+        printName: accountForm.accountName,
+        mobile: accountForm.mobile,
+        country: accountForm.country,
+        countryCode: accountForm.countryCode,
+        state: accountForm.state,
+        stateCode: accountForm.stateCode,
+        district: accountForm.district,
+        city: accountForm.city,
+        address1: accountForm.address,
+        panCard: accountForm.panCard,
+        aadharNo: accountForm.aadharCard,
+        group: accountForm.group,
+        openingBalance: isCreditorGroup
+          ? Number(accountForm.openingBalance)
+          : 0,
+        drCr:
+          accountForm.group === "Supplier"
+            ? "Cr"
+            : isCreditorGroup
+              ? accountForm.drCr
+              : null,
+      });
+
+      const account = res.data?.data || res.data;
+      if (!account?.id) {
+        toast.error("Failed to create account. Invalid response.");
+        return;
+      }
+
+      const newParty: PartyOption = {
+        id: String(account.id),
+        name: account.accountName,
+        mobile: Number(accountForm.mobile),
+        stateCode: accountForm.stateCode, // GST (CGST/SGST vs IGST) isi se decide hota hai
+      };
+
+      setParties((prev) => [...prev, newParty]);
+      setPartyId(String(account.id));
+      toast.success("Account created successfully!");
+      closeAccountDrawer();
+    } catch (error: any) {
+      console.error(error);
+      toast.error(error.response?.data?.message || "Failed to create account");
+    }
+  };
   const handleBack = () => navigate("/purchase/spare-part");
 
   // ── Save Bill ───────────────────────────────────────────────────────
@@ -1639,12 +1797,9 @@ const SparePartsPurchaseBill: React.FC = () => {
       </SideDrawer>
 
       {/* Create Account - Right Drawer */}
-      <SideDrawer
+           <SideDrawer
         show={accountModalOpen}
-        onClose={() => {
-          setAccountModalOpen(false);
-          setAccountForm(emptyAccount);
-        }}
+        onClose={closeAccountDrawer}
         title="Create Account"
         widthClass="max-w-3xl"
         footer={
@@ -1653,10 +1808,7 @@ const SparePartsPurchaseBill: React.FC = () => {
               variant="outlined"
               color="neutral"
               type="button"
-              onClick={() => {
-                setAccountModalOpen(false);
-                setAccountForm(emptyAccount);
-              }}
+              onClick={closeAccountDrawer}
               className="h-10 w-1/2"
             >
               Cancel
@@ -1664,7 +1816,7 @@ const SparePartsPurchaseBill: React.FC = () => {
             <Button
               color="primary"
               type="button"
-              onClick={() => setAccountModalOpen(false)}
+              onClick={handleCreateAccount}
               className="h-10 w-1/2"
             >
               Create Account
@@ -1681,17 +1833,16 @@ const SparePartsPurchaseBill: React.FC = () => {
             <Input
               placeholder="Enter Account Name"
               value={accountForm.accountName}
-              onChange={(e) =>
-                setAccountForm((f) => ({ ...f, accountName: e.target.value }))
-              }
+              onChange={(e) => updateAccountForm("accountName", e.target.value)}
               className="w-full"
             />
+            {accErr("accountName")}
           </div>
 
           {/* Group */}
           <div>
             <label className="mb-1 block text-xs font-medium text-gray-700 sm:text-sm dark:text-gray-300">
-              Group
+              Group <span className="text-red-500">*</span>
             </label>
             <Listbox
               data={groupOptions}
@@ -1699,11 +1850,49 @@ const SparePartsPurchaseBill: React.FC = () => {
                 groupOptions.find((x) => x.value === accountForm.group) || null
               }
               onChange={(val: any) =>
-                setAccountForm((f) => ({ ...f, group: val?.value || "" }))
+                updateAccountForm("group", val?.value || "")
               }
               placeholder="Select Group"
             />
+            {accErr("group")}
           </div>
+
+          {/* Opening Balance + Dr/Cr (sirf Sundry Creditors ke liye) */}
+          {isCreditorGroup && (
+            <>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-gray-700 sm:text-sm dark:text-gray-300">
+                  Opening Balance <span className="text-red-500">*</span>
+                </label>
+                <Input
+                  placeholder="Opening Balance"
+                  value={accountForm.openingBalance}
+                  onChange={(e) =>
+                    updateAccountForm("openingBalance", e.target.value)
+                  }
+                  className="w-full"
+                />
+                {accErr("openingBalance")}
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-gray-700 sm:text-sm dark:text-gray-300">
+                  Dr / Cr <span className="text-red-500">*</span>
+                </label>
+                <Listbox
+                  data={drCrOptions}
+                  value={
+                    drCrOptions.find((x) => x.value === accountForm.drCr) ||
+                    null
+                  }
+                  onChange={(val: any) =>
+                    updateAccountForm("drCr", val?.value || "")
+                  }
+                  placeholder="Select Dr / Cr"
+                />
+                {accErr("drCr")}
+              </div>
+            </>
+          )}
 
           {/* Mobile */}
           <div>
@@ -1713,11 +1902,10 @@ const SparePartsPurchaseBill: React.FC = () => {
             <Input
               placeholder="Mobile"
               value={accountForm.mobile}
-              onChange={(e) =>
-                setAccountForm((f) => ({ ...f, mobile: e.target.value }))
-              }
+              onChange={(e) => updateAccountForm("mobile", e.target.value)}
               className="w-full"
             />
+            {accErr("mobile")}
           </div>
 
           {/* Country */}
@@ -1740,9 +1928,14 @@ const SparePartsPurchaseBill: React.FC = () => {
                   ...f,
                   countryCode: selected?.value || "",
                   country: selected?.label || "",
+                  stateCode: "",
+                  state: "",
+                  district: "",
+                  city: "",
                 }))
               }
             />
+            {accErr("countryCode")}
           </div>
 
           {/* State */}
@@ -1750,23 +1943,32 @@ const SparePartsPurchaseBill: React.FC = () => {
             <label className="mb-1 block text-xs font-medium text-gray-700 sm:text-sm dark:text-gray-300">
               State <span className="text-red-500">*</span>
             </label>
-            <Combobox
-              data={stateOptions}
-              displayField="label"
-              searchFields={["label"]}
-              placeholder="Search State"
-              value={
-                stateOptions.find((o) => o.value === accountForm.stateCode) ||
-                null
+            <div
+              className={
+                !accountForm.countryCode ? "pointer-events-none opacity-60" : ""
               }
-              onChange={(selected: any) =>
-                setAccountForm((f) => ({
-                  ...f,
-                  stateCode: selected?.value || "",
-                  state: selected?.label || "",
-                }))
-              }
-            />
+            >
+              <Combobox
+                data={stateOptions}
+                displayField="label"
+                searchFields={["label"]}
+                placeholder="Search State"
+                value={
+                  stateOptions.find((o) => o.value === accountForm.stateCode) ||
+                  null
+                }
+                onChange={(selected: any) =>
+                  setAccountForm((f) => ({
+                    ...f,
+                    stateCode: selected?.value || "",
+                    state: selected?.label || "",
+                    district: "",
+                    city: "",
+                  }))
+                }
+              />
+            </div>
+            {accErr("stateCode")}
           </div>
 
           {/* District */}
@@ -1774,22 +1976,27 @@ const SparePartsPurchaseBill: React.FC = () => {
             <label className="mb-1 block text-xs font-medium text-gray-700 sm:text-sm dark:text-gray-300">
               District <span className="text-red-500">*</span>
             </label>
-            <Combobox
-              data={districtOptions}
-              displayField="label"
-              searchFields={["label"]}
-              placeholder="Search District"
-              value={
-                districtOptions.find((o) => o.value === accountForm.district) ||
-                null
+            <div
+              className={
+                !accountForm.stateCode ? "pointer-events-none opacity-60" : ""
               }
-              onChange={(selected: any) =>
-                setAccountForm((f) => ({
-                  ...f,
-                  district: selected?.value || "",
-                }))
-              }
-            />
+            >
+              <Combobox
+                data={districtOptions}
+                displayField="label"
+                searchFields={["label"]}
+                placeholder="Search District"
+                value={
+                  districtOptions.find(
+                    (o) => o.value === accountForm.district,
+                  ) || null
+                }
+                onChange={(selected: any) =>
+                  updateAccountForm("district", selected?.value || "")
+                }
+              />
+            </div>
+            {accErr("district")}
           </div>
 
           {/* City */}
@@ -1797,18 +2004,25 @@ const SparePartsPurchaseBill: React.FC = () => {
             <label className="mb-1 block text-xs font-medium text-gray-700 sm:text-sm dark:text-gray-300">
               City <span className="text-red-500">*</span>
             </label>
-            <Combobox
-              data={cityOptions}
-              displayField="label"
-              searchFields={["label"]}
-              placeholder="Search City"
-              value={
-                cityOptions.find((o) => o.value === accountForm.city) || null
+            <div
+              className={
+                !accountForm.stateCode ? "pointer-events-none opacity-60" : ""
               }
-              onChange={(selected: any) =>
-                setAccountForm((f) => ({ ...f, city: selected?.value || "" }))
-              }
-            />
+            >
+              <Combobox
+                data={cityOptions}
+                displayField="label"
+                searchFields={["label"]}
+                placeholder="Search City"
+                value={
+                  cityOptions.find((o) => o.value === accountForm.city) || null
+                }
+                onChange={(selected: any) =>
+                  updateAccountForm("city", selected?.value || "")
+                }
+              />
+            </div>
+            {accErr("city")}
           </div>
 
           {/* Address */}
@@ -1819,11 +2033,10 @@ const SparePartsPurchaseBill: React.FC = () => {
             <Input
               placeholder="Enter Address"
               value={accountForm.address}
-              onChange={(e) =>
-                setAccountForm((f) => ({ ...f, address: e.target.value }))
-              }
+              onChange={(e) => updateAccountForm("address", e.target.value)}
               className="w-full"
             />
+            {accErr("address")}
           </div>
 
           {/* PAN Card */}
@@ -1834,14 +2047,15 @@ const SparePartsPurchaseBill: React.FC = () => {
             <Input
               placeholder="PAN Card Number"
               value={accountForm.panCard}
-              onChange={(e) =>
-                setAccountForm((f) => ({
-                  ...f,
-                  panCard: e.target.value.toUpperCase(),
-                }))
-              }
+              onChange={(e) => {
+                const v = e.target.value.toUpperCase();
+                updateAccountForm("panCard", v);
+                validateField("panCard", v);
+              }}
+              error={accountErrors.panCard}
               className="w-full"
             />
+            {!accountErrors.panCard && accErr("panCard")}
           </div>
 
           {/* Aadhar Card */}
@@ -1852,11 +2066,14 @@ const SparePartsPurchaseBill: React.FC = () => {
             <Input
               placeholder="Aadhar Number"
               value={accountForm.aadharCard}
-              onChange={(e) =>
-                setAccountForm((f) => ({ ...f, aadharCard: e.target.value }))
-              }
+              onChange={(e) => {
+                updateAccountForm("aadharCard", e.target.value);
+                validateField("aadharCard", e.target.value);
+              }}
+              error={accountErrors.aadharCard}
               className="w-full"
             />
+            {!accountErrors.aadharCard && accErr("aadharCard")}
           </div>
         </div>
       </SideDrawer>
