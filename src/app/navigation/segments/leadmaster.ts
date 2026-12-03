@@ -80,6 +80,19 @@ export const leadmaster: NavigationTree = {
       title: "Today Followups",
       path: "followups/todayfollowups",
     },
-    
+    //  { id: "divider-implement", type: "divider" },
+    // // Goods Control Master section
+    // {
+    //   id: "deliverychallan-label",
+    //   type: "title",
+    //   title: "Delivery Challan",
+    // },
+
+    // {
+    //   id: "deliverychallan",
+    //   type: "item",
+    //   title: "Delivery Challan",
+    //   path: "/leadmaster/deliverychallan",
+    // },
   ],
 };
