@@ -30,7 +30,11 @@ import { toast } from "sonner";
 import { Input, Radio, Textarea, Checkbox } from "@/components/ui";
 import { RiFileExcel2Fill, RiFilePdfFill } from "react-icons/ri";
 import apiHelper from "@/utils/apiHelper";
-type EntryType = "Manual" | "Lead Cancel" | "Job Card";
+type EntryType =
+  | "Manual"
+  | "Lead Cancel"
+  | "Implement Lead Cancel"
+  | "Job Card";
 import { Combobox } from "@/components/shared/form/Combobox";
 type PaymentType = "NEFT" | "RTGS" | "IMPS" | "Cheque" | "UPI";
 import { Listbox } from "@/components/shared/form/StyledListbox";
@@ -135,7 +139,20 @@ const entriesOptions = [
   { id: 50, name: "50" },
   { id: 100, name: "100" },
 ];
+const isLeadType = (t: EntryType) =>
+  t === "Lead Cancel" || t === "Implement Lead Cancel";
 
+const fmtINR = (n: any) =>
+  n === null || n === undefined || n === "" || Number.isNaN(Number(n))
+    ? "-"
+    : `₹${Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
+
+const leadColumns = [
+  { header: "Quotation No", field: "quotationNo", width: "1.5fr" },
+  { header: "Customer", field: "customerName", width: "2fr" },
+  { header: "Mobile", field: "mobile", width: "1.4fr" },
+  { header: "Pending", field: "pendingLabel", width: "1.4fr" },
+];
 export default function BankReceipt() {
   const [rows, setRows] = useState<BankReceipt[]>([]);
   const [showDrawer, setShowDrawer] = useState(false);
@@ -147,6 +164,8 @@ export default function BankReceipt() {
   const [form, setForm] = useState({ ...initialForm });
   const [showFilterBar, setShowFilterBar] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const [implementLeadOptions, setImplementLeadOptions] = useState<any[]>([]);
   // Type filter options — dynamically built from actual rows data
   const typeFilterOptions = [
     { id: "All", name: "All Types" },
@@ -251,15 +270,30 @@ export default function BankReceipt() {
     } else if (amount <= 0) {
       newErrors.amount = "Amount must be greater than 0";
     }
-
+    // Pending Amount Validation
+    // Pending Amount Validation
+    if (
+      isLeadType(form.type) &&
+      form.leadNo?.pendingAmount != null &&
+      !Number.isNaN(amount) &&
+      amount > 0 &&
+      amount > Number(form.leadNo.pendingAmount)
+    ) {
+      newErrors.amount = `Amount cannot exceed pending amount of ${fmtINR(
+        form.leadNo.pendingAmount,
+      )}`;
+    }
     // Payment Type
     if (!form.paymentType?.id) {
       newErrors.paymentType = "Payment Type is required";
     }
 
     // Lead validation
-    if (form.type === "Lead Cancel" && !form.leadNo?.value) {
-      newErrors.leadNo = "Lead is required";
+    if (isLeadType(form.type) && !form.leadNo?.value) {
+      newErrors.leadNo =
+        form.type === "Implement Lead Cancel"
+          ? "Implement Lead is required"
+          : "Lead is required";
     }
 
     // Job Card validation
@@ -295,20 +329,43 @@ export default function BankReceipt() {
   };
   const getLeads = async () => {
     try {
-      const res = await apiHelper.get("/leads/pending"); // ✅ endpoint change
-
+      const res = await apiHelper.get("/leads/pending");
       const leads = res.data || [];
 
-      const options = leads.map((item: any) => ({
-        value: item.id,
-        label: `${item.quotationNo} - ${item.customer?.accountName || ""}`,
-        quotationNo: item.quotationNo,
-        customerName: item.customer?.accountName || "",
-        mobile: item.customer?.mobile || "",
-        customerId: item.customer?.id,
-      }));
+      setLeadOptions(
+        leads.map((item: any) => ({
+          value: item.id,
+          label: `${item.quotationNo} - ${item.customer?.accountName || ""}`,
+          quotationNo: item.quotationNo,
+          customerName: item.customer?.accountName || "",
+          mobile: item.customer?.mobile || "",
+          customerId: item.customer?.id,
+          pendingAmount: item.pendingAmount ?? null,
+          pendingLabel: fmtINR(item.pendingAmount),
+        })),
+      );
+    } catch (err) {
+      console.log(err);
+    }
+  };
 
-      setLeadOptions(options);
+  const getImplementLeads = async () => {
+    try {
+      const res = await apiHelper.get("/bank-receipt/implement-leads/pending");
+      const leads = res.data || [];
+
+      setImplementLeadOptions(
+        leads.map((item: any) => ({
+          value: item.id,
+          label: `${item.quotationNo} - ${item.customer?.accountName || ""}`,
+          quotationNo: item.quotationNo,
+          customerName: item.customer?.accountName || "",
+          mobile: item.customer?.mobile || "",
+          customerId: item.customer?.id,
+          pendingAmount: item.pendingAmount ?? null,
+          pendingLabel: fmtINR(item.pendingAmount),
+        })),
+      );
     } catch (err) {
       console.log(err);
     }
@@ -316,6 +373,7 @@ export default function BankReceipt() {
 
   useEffect(() => {
     getLeads();
+    getImplementLeads();
   }, []);
 
   const getAccounts = async () => {
@@ -478,6 +536,10 @@ export default function BankReceipt() {
           form.type === "Lead Cancel" && form.leadNo
             ? Number(form.leadNo.value)
             : null,
+        implementLeadId:
+          form.type === "Implement Lead Cancel" && form.leadNo
+            ? Number(form.leadNo.value)
+            : null,
         amount: Number(form.amount),
         paymentType: form.paymentType?.id,
         chequeNo: form.chequeNo,
@@ -496,6 +558,7 @@ export default function BankReceipt() {
 
       setShowDrawer(false);
       await getBankReceipts();
+      await Promise.all([getLeads(), getImplementLeads()]);
     } catch (error: any) {
       console.log(error);
       toast.error(
@@ -504,7 +567,27 @@ export default function BankReceipt() {
       );
     }
   };
+  const switchLeadType = (t: "Lead Cancel" | "Implement Lead Cancel") => {
+    setForm((prev) => ({
+      ...prev,
+      type: t,
+      jobCardNo: "",
+      leadNo: null,
+      oppAccount: null,
+      amount: "",
+    }));
 
+    setErrors((prev) => ({
+      ...prev,
+      leadNo: "",
+      jobCardNo: "",
+      amount: "",
+      oppAccount: "",
+    }));
+  };
+
+  const selectedLead =
+    form.leadNo && typeof form.leadNo === "object" ? form.leadNo : null;
   const isAllPageSelected =
     currentItems.length > 0 &&
     currentItems.every((item) => selectedIds.includes(item.id));
@@ -1094,32 +1177,37 @@ export default function BankReceipt() {
                       name="type"
                       checked={form.type === "Manual"}
                       onChange={() => {
-                        setForm({
-                          ...form,
+                        setForm((prev) => ({
+                          ...prev,
                           type: "Manual",
+                          leadNo: null,
+                          jobCardNo: "",
+                          oppAccount: null,
+                          amount: "",
+                        }));
+
+                        setErrors((prev) => ({
+                          ...prev,
                           leadNo: "",
                           jobCardNo: "",
-                        });
-                        if (errors.leadNo) setErrors({ ...errors, leadNo: "" });
-                        if (errors.jobCardNo)
-                          setErrors({ ...errors, jobCardNo: "" });
+                          amount: "",
+                          oppAccount: "",
+                        }));
                       }}
                     />
                     <Radio
-                      label="Lead Cancel"
+                      label="Lead "
                       name="type"
                       checked={form.type === "Lead Cancel"}
-                      onChange={() => {
-                        setForm({
-                          ...form,
-                          type: "Lead Cancel",
-                          jobCardNo: "",
-                        });
-                        if (errors.jobCardNo)
-                          setErrors({ ...errors, jobCardNo: "" });
-                      }}
+                      onChange={() => switchLeadType("Lead Cancel")}
                     />
                     <Radio
+                      label="Implement Lead "
+                      name="type"
+                      checked={form.type === "Implement Lead Cancel"}
+                      onChange={() => switchLeadType("Implement Lead Cancel")}
+                    />
+                    {/* <Radio
                       label="Job Card"
                       name="type"
                       checked={form.type === "Job Card"}
@@ -1127,52 +1215,54 @@ export default function BankReceipt() {
                         setForm({ ...form, type: "Job Card", leadNo: "" });
                         if (errors.leadNo) setErrors({ ...errors, leadNo: "" });
                       }}
-                    />
+                    /> */}
                   </div>
 
                   {/* Right side - Combobox */}
-                  <div className="w-full md:w-110 lg:w-110">
-                    {form.type === "Lead Cancel" && (
+                </div>
+                <div className="w-full">
+                  {isLeadType(form.type) && (
+                    <>
                       <Combobox
-                        data={leadOptions}
+                        data={
+                          form.type === "Implement Lead Cancel"
+                            ? implementLeadOptions
+                            : leadOptions
+                        }
                         displayField="label"
                         value={form.leadNo}
                         onChange={(selected: any) => {
                           const customerAccount = oppAccounts.find(
                             (acc: any) =>
-                              Number(acc.value) === Number(selected.customerId),
+                              Number(acc.value) ===
+                              Number(selected?.customerId),
                           );
 
                           setForm((prev) => ({
                             ...prev,
-                            leadNo: selected, // object store કરો
+                            leadNo: selected,
                             oppAccount: customerAccount || null,
                           }));
+                          if (errors.leadNo)
+                            setErrors({ ...errors, leadNo: "" });
                         }}
                         placeholder="Search Quotation No / Customer"
                         searchFields={["quotationNo", "customerName", "mobile"]}
                         error={errors.leadNo}
-                        columns={[
-                          {
-                            header: "Quotation No",
-                            field: "quotationNo",
-                            width: "1.5fr",
-                          },
-                          {
-                            header: "Customer",
-                            field: "customerName",
-                            width: "2fr",
-                          },
-                          {
-                            header: "Mobile",
-                            field: "mobile",
-                            width: "1.5fr",
-                          },
-                        ]}
+                        columns={leadColumns}
+                          mobileTableScroll
                       />
-                    )}
+                      {selectedLead &&
+                        selectedLead.pendingAmount !== null &&
+                        selectedLead.pendingAmount !== undefined && (
+                          <p className="mt-1 text-xs font-semibold text-orange-600 dark:text-orange-400">
+                            Pending Amount: {fmtINR(selectedLead.pendingAmount)}
+                          </p>
+                        )}
+                    </>
+                  )}
 
-                    {form.type === "Job Card" && (
+                  {/* {form.type === "Job Card" && (
                       <Combobox
                         data={jobCardOptions}
                         displayField="label"
@@ -1186,8 +1276,7 @@ export default function BankReceipt() {
                         searchFields={["label"]}
                         error={errors.jobCardNo}
                       />
-                    )}
-                  </div>
+                    )} */}
                 </div>
                 {/* Bank Account with Combobox */}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -1295,7 +1384,7 @@ export default function BankReceipt() {
                           oppAccount: val,
                         });
                       }}
-                      disabled={form.type === "Lead Cancel"}
+                      disabled={isLeadType(form.type)}
                       placeholder="Search Opp. Account"
                       searchFields={["label", "mobile"]}
                       error={errors.oppAccount}

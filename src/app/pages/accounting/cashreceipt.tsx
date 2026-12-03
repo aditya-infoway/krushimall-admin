@@ -9,10 +9,7 @@ import {
   ChevronDown,
   X,
   Plus,
-  Download,
   Trash2,
-  Edit,
-  ChevronsUpDown,
 } from "lucide-react";
 import {
   Dialog,
@@ -26,14 +23,14 @@ import {
 } from "@headlessui/react";
 import { Fragment } from "react";
 import { DatePicker } from "@/components/shared/form/Datepicker";
-// import { Combobox } from "@/components/shared/form/StyledCombobox";
 import { Input, Radio, Textarea, Checkbox } from "@/components/ui";
 import apiHelper from "@/utils/apiHelper";
 import { toast } from "sonner";
 import { Listbox } from "@/components/shared/form/StyledListbox";
-type EntryType = "Manual" | "Lead" | "Job Card";
 import { Combobox } from "@/components/shared/form/Combobox";
 import { RiFileExcel2Fill, RiFilePdfFill } from "react-icons/ri";
+
+type EntryType = "Manual" | "Lead" | "Implement Lead" | "Job Card";
 
 interface CashReceipt {
   id: number;
@@ -115,6 +112,21 @@ const entriesOptions = [
   { id: 100, name: "100" },
 ];
 
+// Lead / Implement Lead combobox ke columns (Pending amount ke saath)
+const leadColumns = [
+  { header: "Quotation No", field: "quotationNo", width: "1.5fr" },
+  { header: "Customer", field: "customerName", width: "2fr" },
+  { header: "Mobile", field: "mobile", width: "1.4fr" },
+  { header: "Pending", field: "pendingLabel", width: "1.4fr" },
+];
+
+const fmtINR = (n: any) =>
+  n === null || n === undefined || n === "" || Number.isNaN(Number(n))
+    ? "-"
+    : `₹${Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
+
+const isLeadType = (t: EntryType) => t === "Lead" || t === "Implement Lead";
+
 export default function CashReceipt() {
   const [rows, setRows] = useState<CashReceipt[]>([]);
   const [showDrawer, setShowDrawer] = useState(false);
@@ -139,7 +151,7 @@ export default function CashReceipt() {
     );
     const matchesType = filterType === "All" || r.type === filterType;
 
-    // NEW: date range filter — handles DatePicker returning either a Date or an array
+    // date range filter — handles DatePicker returning either a Date or an array
     const rowDate = new Date(r.date);
     rowDate.setHours(0, 0, 0, 0);
 
@@ -167,6 +179,7 @@ export default function CashReceipt() {
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentItems = filteredRows.slice(indexOfFirstItem, indexOfLastItem);
   const [leadOptions, setLeadOptions] = useState<any[]>([]);
+  const [implementLeadOptions, setImplementLeadOptions] = useState<any[]>([]);
   // Type filter options — dynamically built from actual rows data, no hardcoding
   const typeFilterOptions = [
     { id: "All", name: "All Types" },
@@ -225,10 +238,25 @@ export default function CashReceipt() {
     } else if (amount <= 0) {
       newErrors.amount = "Amount must be greater than 0";
     }
-
-    // Lead validation
-    if (form.type === "Lead" && !form.leadNo?.value) {
-      newErrors.leadNo = "Lead is required";
+    // Pending Amount Validation
+    // Pending Amount Validation
+    if (
+      isLeadType(form.type) &&
+      form.leadNo?.pendingAmount != null &&
+      !Number.isNaN(amount) &&
+      amount > 0 &&
+      amount > Number(form.leadNo.pendingAmount)
+    ) {
+      newErrors.amount = `Amount cannot exceed pending amount of ${fmtINR(
+        form.leadNo.pendingAmount,
+      )}`;
+    }
+    // Lead / Implement Lead validation
+    if (isLeadType(form.type) && !form.leadNo?.value) {
+      newErrors.leadNo =
+        form.type === "Implement Lead"
+          ? "Implement Lead is required"
+          : "Lead is required";
     }
 
     // Job Card validation
@@ -240,9 +268,38 @@ export default function CashReceipt() {
 
     return Object.keys(newErrors).length === 0;
   };
+
+  // Tractor leads (pending). Pending amount response me aaye to column me dikhta hai.
   const getLeads = async () => {
     try {
-      const res = await apiHelper.get("/leads/pending"); // ✅ endpoint change
+      const res = await apiHelper.get("/leads/pending");
+
+      const leads = res.data || [];
+
+      const options = leads.map((item: any) => {
+        const pending = item.pendingAmount ?? item.pending ?? null;
+        return {
+          value: item.id,
+          label: `${item.quotationNo} - ${item.customer?.accountName || ""}`,
+          quotationNo: item.quotationNo,
+          customerName: item.customer?.accountName || "",
+          mobile: item.customer?.mobile || "",
+          customerId: item.customer?.id,
+          pendingAmount: pending,
+          pendingLabel: fmtINR(pending),
+        };
+      });
+
+      setLeadOptions(options);
+    } catch (err) {
+      console.log(err);
+    }
+  };
+
+  // Implement leads (pending amount ke saath)
+  const getImplementLeads = async () => {
+    try {
+      const res = await apiHelper.get("/cash-receipt/implement-leads/pending");
 
       const leads = res.data || [];
 
@@ -253,9 +310,11 @@ export default function CashReceipt() {
         customerName: item.customer?.accountName || "",
         mobile: item.customer?.mobile || "",
         customerId: item.customer?.id,
+        pendingAmount: item.pendingAmount ?? null,
+        pendingLabel: fmtINR(item.pendingAmount),
       }));
 
-      setLeadOptions(options);
+      setImplementLeadOptions(options);
     } catch (err) {
       console.log(err);
     }
@@ -263,6 +322,7 @@ export default function CashReceipt() {
 
   useEffect(() => {
     getLeads();
+    getImplementLeads();
   }, []);
 
   const getCashReceipts = async () => {
@@ -469,8 +529,13 @@ export default function CashReceipt() {
         type: form.type,
         cashAccountId: form.cashAccount.value,
         oppAccountId: form.oppAccount.value,
+        // Tractor lead ya implement lead (dono me se ek hi)
         leadId:
           form.type === "Lead" && form.leadNo
+            ? Number(form.leadNo.value)
+            : null,
+        implementLeadId:
+          form.type === "Implement Lead" && form.leadNo
             ? Number(form.leadNo.value)
             : null,
         amount: Number(form.amount),
@@ -487,6 +552,8 @@ export default function CashReceipt() {
 
       setShowDrawer(false);
       await getCashReceipts();
+      // Pending amount refresh (naya payment lagne ke baad)
+      await Promise.all([getLeads(), getImplementLeads()]);
     } catch (error: any) {
       console.log(error);
       toast.error(
@@ -552,6 +619,33 @@ export default function CashReceipt() {
       toast.error("Failed to generate receipt PDF");
     }
   };
+
+  // Lead <-> Implement Lead badalne par purani selection clear (options alag hain)
+  const switchLeadType = (t: "Lead" | "Implement Lead") => {
+    setForm((prev) =>
+      prev.type === t
+        ? prev
+        : {
+            ...prev,
+            type: t,
+            jobCardNo: "",
+            leadNo: null,
+            oppAccount: null,
+            amount: "",
+          },
+    );
+
+    setErrors((prev) => ({
+      ...prev,
+      leadNo: "",
+      jobCardNo: "",
+      amount: "",
+      oppAccount: "",
+    }));
+  };
+
+  const selectedLead =
+    form.leadNo && typeof form.leadNo === "object" ? form.leadNo : null;
 
   return (
     <div className="relative min-h-screen space-y-6 p-4 pb-28 text-gray-900 md:p-6 dark:text-gray-100">
@@ -740,9 +834,7 @@ export default function CashReceipt() {
                         className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${
                           item.type === "Manual"
                             ? "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400"
-                            : item.type === "Lead"
-                              ? "bg-primary-500 dark:bg-red-primary-500 text-white dark:text-white"
-                              : "bg-primary-500 dark:bg-primary-500 text-white dark:text-white"
+                            : "bg-primary-500 dark:bg-primary-500 text-white dark:text-white"
                         }`}
                       >
                         {item.type}
@@ -974,7 +1066,7 @@ export default function CashReceipt() {
 
               <div className="grow space-y-5 overflow-y-auto p-5">
                 {/* Radio Buttons + Lead No / Job Card No inline */}
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                   {/* Left side - Radio buttons */}
                   <div className="flex flex-wrap items-center gap-4 sm:gap-6">
                     <Radio
@@ -982,28 +1074,37 @@ export default function CashReceipt() {
                       name="type"
                       checked={form.type === "Manual"}
                       onChange={() => {
-                        setForm({
-                          ...form,
+                        setForm((prev) => ({
+                          ...prev,
                           type: "Manual",
                           leadNo: null,
                           jobCardNo: "",
-                        });
-                        if (errors.leadNo) setErrors({ ...errors, leadNo: "" });
-                        if (errors.jobCardNo)
-                          setErrors({ ...errors, jobCardNo: "" });
+                          oppAccount: null,
+                          amount: "",
+                        }));
+
+                        setErrors((prev) => ({
+                          ...prev,
+                          leadNo: "",
+                          jobCardNo: "",
+                          amount: "",
+                          oppAccount: "",
+                        }));
                       }}
                     />
                     <Radio
                       label="Lead"
                       name="type"
                       checked={form.type === "Lead"}
-                      onChange={() => {
-                        setForm({ ...form, type: "Lead", jobCardNo: "" });
-                        if (errors.jobCardNo)
-                          setErrors({ ...errors, jobCardNo: "" });
-                      }}
+                      onChange={() => switchLeadType("Lead")}
                     />
                     <Radio
+                      label="Implement Lead"
+                      name="type"
+                      checked={form.type === "Implement Lead"}
+                      onChange={() => switchLeadType("Implement Lead")}
+                    />
+                    {/* <Radio
                       label="Job Card"
                       name="type"
                       checked={form.type === "Job Card"}
@@ -1011,14 +1112,20 @@ export default function CashReceipt() {
                         setForm({ ...form, type: "Job Card", leadNo: "" });
                         if (errors.leadNo) setErrors({ ...errors, leadNo: "" });
                       }}
-                    />
+                    /> */}
                   </div>
 
                   {/* Right side - Combobox */}
-                  <div className="w-full md:w-110 lg:w-110">
-                    {form.type === "Lead" && (
+                </div>
+                <div className="w-full">
+                  {isLeadType(form.type) && (
+                    <>
                       <Combobox
-                        data={leadOptions}
+                        data={
+                          form.type === "Implement Lead"
+                            ? implementLeadOptions
+                            : leadOptions
+                        }
                         displayField="label"
                         value={form.leadNo}
                         onChange={(selected: any) => {
@@ -1029,49 +1136,43 @@ export default function CashReceipt() {
 
                           setForm((prev) => ({
                             ...prev,
-                            leadNo: selected, // object store કરો
+                            leadNo: selected, // object store karo
                             oppAccount: customerAccount || null,
                           }));
+                          if (errors.leadNo)
+                            setErrors({ ...errors, leadNo: "" });
                         }}
                         placeholder="Search Quotation No / Customer"
                         searchFields={["quotationNo", "customerName", "mobile"]}
                         error={errors.leadNo}
-                        columns={[
-                          {
-                            header: "Quotation No",
-                            field: "quotationNo",
-                            width: "1.5fr",
-                          },
-                          {
-                            header: "Customer",
-                            field: "customerName",
-                            width: "2fr",
-                          },
-                          {
-                            header: "Mobile",
-                            field: "mobile",
-                            width: "1.5fr",
-                          },
-                        ]}
+                        columns={leadColumns}
+                          mobileTableScroll
                       />
-                    )}
+                      {selectedLead &&
+                        selectedLead.pendingAmount !== null &&
+                        selectedLead.pendingAmount !== undefined && (
+                          <p className="mt-1 text-xs font-semibold text-orange-600 dark:text-orange-400">
+                            Pending Amount: {fmtINR(selectedLead.pendingAmount)}
+                          </p>
+                        )}
+                    </>
+                  )}
 
-                    {form.type === "Job Card" && (
-                      <Combobox
-                        data={jobCardOptions}
-                        displayField="label"
-                        value={form.jobCardNo}
-                        onChange={(value: any) => {
-                          setForm({ ...form, jobCardNo: value });
-                          if (errors.jobCardNo)
-                            setErrors({ ...errors, jobCardNo: "" });
-                        }}
-                        placeholder="Search or select job card..."
-                        searchFields={["label"]}
-                        error={errors.jobCardNo}
-                      />
-                    )}
-                  </div>
+                  {form.type === "Job Card" && (
+                    <Combobox
+                      data={jobCardOptions}
+                      displayField="label"
+                      value={form.jobCardNo}
+                      onChange={(value: any) => {
+                        setForm({ ...form, jobCardNo: value });
+                        if (errors.jobCardNo)
+                          setErrors({ ...errors, jobCardNo: "" });
+                      }}
+                      placeholder="Search or select job card..."
+                      searchFields={["label"]}
+                      error={errors.jobCardNo}
+                    />
+                  )}
                 </div>
                 {/* Row 1: Cash Account | Voucher No | Date */}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -1104,11 +1205,6 @@ export default function CashReceipt() {
                           field: "mobile",
                           width: "1.5fr",
                         },
-                        // {
-                        //   header: "Opening",
-                        //   field: "openingBalance",
-                        //   width: "1fr",
-                        // },
                       ]}
                     />
                   </div>
@@ -1179,7 +1275,7 @@ export default function CashReceipt() {
                           setErrors({ ...errors, oppAccount: "" });
                         }
                       }}
-                      disabled={form.type === "Lead"}
+                      disabled={isLeadType(form.type)}
                       placeholder="Search Opp. Account"
                       searchFields={["label", "mobile"]}
                       error={errors.oppAccount}
@@ -1208,6 +1304,7 @@ export default function CashReceipt() {
                     </label>
                     <Input
                       type="number"
+                      step="any"
                       value={form.amount}
                       onChange={(e) => {
                         setForm({ ...form, amount: e.target.value });
