@@ -245,7 +245,7 @@ export default function BankPayment() {
           .filter((a: any) => a.group === "Bank Accounts")
           .map((a: any) => ({
             value: a.id,
-            label: `${a.accountName} (${a.mobile ?? ""})`,
+            label: `${a.accountName}`,
             mobile: a.mobile,
             openingBalance: a.openingBalance,
             balance: a.closingBalance,
@@ -259,7 +259,7 @@ export default function BankPayment() {
           .filter((a: any) => a.group !== "Bank Accounts")
           .map((a: any) => ({
             value: a.id,
-            label: `${a.accountName} (${a.mobile ?? ""})`,
+            label: `${a.accountName} `,
             mobile: a.mobile,
             openingBalance: a.openingBalance,
             balance: a.closingBalance,

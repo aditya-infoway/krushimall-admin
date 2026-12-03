@@ -442,6 +442,7 @@ type BaseComboboxProps<TValue> = {
   form?: string;
   invalid?: boolean;
   by?: ((a: TValue | null, z: TValue | null) => boolean) | keyof TValue;
+  mobileTableScroll?: boolean;
 };
 
 type SingleComboboxProps<TValue> = BaseComboboxProps<TValue> & {
@@ -494,6 +495,7 @@ function GroupCombobox<TValue = DataItem>(
     name,
     form,
     by,
+    mobileTableScroll,
     ...headlessProps
   } = props;
 
@@ -654,14 +656,21 @@ function GroupCombobox<TValue = DataItem>(
                     style={{
                       width: inputWidth,
                     }}
-                    className="dark:border-dark-500 dark:bg-dark-750 z-[9999] max-h-60 overflow-y-auto rounded-lg border border-gray-300 bg-white py-1 shadow-lg"
+className={clsx(
+  "dark:border-dark-500 dark:bg-dark-750 z-[9999] max-h-60 overflow-y-auto rounded-lg border border-gray-300 bg-white py-1 shadow-lg",
+  mobileTableScroll && "overflow-x-auto md:overflow-x-hidden",
+)}
                   >
                     {filteredData.length === 0 && query !== "" ? (
                       <div className="dark:text-dark-100 relative cursor-default px-4 py-2 text-gray-800 select-none">
                         Nothing found for {query}
                       </div>
                     ) : (
-                      <div>
+                    <div
+  className={clsx(
+    mobileTableScroll && "w-max min-w-[600px] md:w-full md:min-w-0",
+  )}
+>
                         {/* Header */}
                         {columns && (
                           <div
@@ -706,7 +715,7 @@ function GroupCombobox<TValue = DataItem>(
                             {({ selected }) =>
                               columns ? (
                                 <div
-                                  className="grid items-center gap-2"
+                               className="grid items-start gap-2"
                                   style={{
                                     gridTemplateColumns: columns
                                       .map((column) => column.width ?? "1fr")
@@ -717,14 +726,18 @@ function GroupCombobox<TValue = DataItem>(
                                     <span
                                       key={column.field}
                                       className={clsx(
-                                        "truncate",
+                                  mobileTableScroll && index === 1
+  ? "min-w-0 whitespace-normal break-words leading-5"
+  : "min-w-0 whitespace-nowrap truncate",
 
                                         selected
                                           ? "font-medium"
                                           : "font-normal",
 
                                         index === columns.length - 1 &&
-                                          "text-right text-xs text-gray-500 dark:text-gray-300",
+                                          (selected
+                                            ? "text-right text-xs text-white"
+                                            : "text-right text-xs text-gray-500 dark:text-gray-300"),
                                       )}
                                     >
                                       {highlight ? (
