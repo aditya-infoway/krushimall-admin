@@ -409,8 +409,6 @@ const ImplementVariant = () => {
       newErrors.purPrice = "Purchase price is required";
     if (formData.exShowroomPrice === "")
       newErrors.exShowroomPrice = "Ex-showroom price is required";
-    if (formData.insurance === "")
-      newErrors.insurance = "Insurance amount is required";
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -428,7 +426,7 @@ const ImplementVariant = () => {
         purTaxPercent: Number(formData.purTaxPercent),
         exShowroomPrice: Number(formData.exShowroomPrice),
         exShowroomTaxPercent: Number(formData.exShowroomTaxPercent),
-        insurance: Number(formData.insurance),
+        insurance: formData.insurance === "" ? 0 : Number(formData.insurance),
         insuranceTaxPercent: Number(formData.insuranceTaxPercent),
         // RTO select nahi kiya to null (sales price me add nahi hoga)
         rtoTaxPercent: Number(formData.rtoTaxPercent),
@@ -685,8 +683,9 @@ const ImplementVariant = () => {
                       {item.exShowroomTaxPercent ?? 0}%)
                     </Td>
                     <Td className="py-4 whitespace-nowrap">
-                      {fmtRupee(item.insurance)} (
-                      {item.insuranceTaxPercent ?? 0}%)
+                      {item.insurance && item.insurance > 0
+                        ? `${fmtRupee(item.insurance)} (${item.insuranceTaxPercent ?? 0}%)`
+                        : "-"}
                     </Td>
                     <Td className="py-4 whitespace-nowrap">
                       {item.rtoTaxPercent ? (
@@ -960,7 +959,9 @@ const ImplementVariant = () => {
               <div className="flex h-full flex-col">
                 <div className="bg-primary-600 dark:bg-primary-700 flex items-center justify-between px-4 py-3 sm:px-5 sm:py-4">
                   <h2 className="text-base font-semibold text-white sm:text-lg">
-                    {editId !== null ? "Edit Implement Variant" : "Add Implement Variant"}
+                    {editId !== null
+                      ? "Edit Implement Variant"
+                      : "Add Implement Variant"}
                   </h2>
                   <button
                     type="button"
@@ -1183,7 +1184,7 @@ const ImplementVariant = () => {
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <label className="dark:text-dark-200 mb-1 block text-sm font-medium text-gray-700">
-                        Insurance (₹) <span className="text-red-500">*</span>
+                        Insurance (₹)
                       </label>
                       <Input
                         type="number"

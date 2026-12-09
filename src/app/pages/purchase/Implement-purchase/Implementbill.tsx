@@ -213,9 +213,9 @@ const ImplementPurchaseBill: React.FC = () => {
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [accountForm, setAccountForm] = useState<NewAccountData>(emptyAccount);
   const [accountTouched, setAccountTouched] = useState(false);
-const [accountErrors, setAccountErrors] = useState<
-  Partial<Record<keyof NewAccountData, string>>
->({});
+  const [accountErrors, setAccountErrors] = useState<
+    Partial<Record<keyof NewAccountData, string>>
+  >({});
   const countryOptions = useMemo(
     () =>
       Country.getAllCountries().map(({ isoCode, name }) => ({
@@ -445,14 +445,14 @@ const [accountErrors, setAccountErrors] = useState<
       value: "Sundry Creditor (internal)",
     },
   ];
-const drCrOptions = [
-  { label: "Dr", value: "Dr" },
-  { label: "Cr", value: "Cr" },
-];
+  const drCrOptions = [
+    { label: "Dr", value: "Dr" },
+    { label: "Cr", value: "Cr" },
+  ];
 
-const isCreditorGroup =
-  accountForm.group === "Sundry Creditors" ||
-  accountForm.group === "Sundry Creditor (internal)";
+  const isCreditorGroup =
+    accountForm.group === "Sundry Creditors" ||
+    accountForm.group === "Sundry Creditor (internal)";
   // ── Draft Row Handlers ───────────────────────────────────────────────
   const calculateNetAmount = (qty: number, price: number, gst: number) => {
     const basicAmount = qty * price;
@@ -630,146 +630,153 @@ const isCreditorGroup =
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
-const updateAccountForm = (key: keyof NewAccountData, value: string) =>
-  setAccountForm((f) => ({ ...f, [key]: value }));
+  const updateAccountForm = (key: keyof NewAccountData, value: string) =>
+    setAccountForm((f) => ({ ...f, [key]: value }));
 
-const getAccountError = (field: keyof NewAccountData) => {
-  if (!accountTouched) return "";
-  switch (field) {
-    case "accountName":
-      return !accountForm.accountName.trim() ? "Account Name is required" : "";
-    case "group":
-      return !accountForm.group ? "Group is required" : "";
-    case "openingBalance":
-      return isCreditorGroup && !accountForm.openingBalance.trim()
-        ? "Opening Balance is required"
-        : "";
-    case "drCr":
-      return isCreditorGroup && !accountForm.drCr ? "Dr / Cr is required" : "";
-    case "mobile":
-      if (!accountForm.mobile.trim()) return "Mobile is required";
+  const getAccountError = (field: keyof NewAccountData) => {
+    if (!accountTouched) return "";
+    switch (field) {
+      case "accountName":
+        return !accountForm.accountName.trim()
+          ? "Account Name is required"
+          : "";
+      case "group":
+        return !accountForm.group ? "Group is required" : "";
+      case "openingBalance":
+        return isCreditorGroup && !accountForm.openingBalance.trim()
+          ? "Opening Balance is required"
+          : "";
+      case "drCr":
+        return isCreditorGroup && !accountForm.drCr
+          ? "Dr / Cr is required"
+          : "";
+      case "mobile":
+        if (!accountForm.mobile.trim()) return "Mobile is required";
+        if (!/^[0-9]{10}$/.test(accountForm.mobile))
+          return "Mobile must be 10 digits";
+        return "";
+      case "countryCode":
+        return !accountForm.countryCode ? "Country is required" : "";
+      case "stateCode":
+        return !accountForm.stateCode ? "State is required" : "";
+      case "district":
+        return !accountForm.district ? "District is required" : "";
+      case "city":
+        return !accountForm.city ? "City is required" : "";
+      case "address":
+        return !accountForm.address.trim() ? "Address is required" : "";
+      case "panCard":
+        return !accountForm.panCard.trim() ? "PAN Card is required" : "";
+      case "aadharCard":
+        return !accountForm.aadharCard.trim() ? "Aadhar Card is required" : "";
+      default:
+        return "";
+    }
+  };
+
+  const accErr = (field: keyof NewAccountData) =>
+    getAccountError(field) ? (
+      <p className="mt-1 text-xs text-red-500">{getAccountError(field)}</p>
+    ) : null;
+
+  const validateField = (field: keyof NewAccountData, value: string) => {
+    let error = "";
+    if (field === "panCard") {
+      if (!value.trim()) error = "PAN Card is required";
+      else if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/i.test(value))
+        error = "Enter a valid PAN Card number";
+    }
+    if (field === "aadharCard") {
+      if (!value.trim()) error = "Aadhar Card is required";
+      else if (!/^\d{12}$/.test(value))
+        error = "Enter a valid Aadhar Card number";
+    }
+    setAccountErrors((prev) => ({ ...prev, [field]: error }));
+  };
+
+  const closeAccountDrawer = () => {
+    setAccountModalOpen(false);
+    setAccountForm(emptyAccount);
+    setAccountTouched(false);
+    setAccountErrors({});
+  };
+
+  const handleCreateAccount = async () => {
+    try {
+      setAccountTouched(true);
+
+      const required: (keyof NewAccountData)[] = [
+        "accountName",
+        "mobile",
+        "countryCode",
+        "stateCode",
+        "district",
+        "city",
+        "address",
+        "panCard",
+        "aadharCard",
+        "group",
+      ];
+      const missing = required.filter((k) => !String(accountForm[k]).trim());
+
+      if (isCreditorGroup) {
+        if (!accountForm.openingBalance.trim()) missing.push("openingBalance");
+        if (!accountForm.drCr.trim()) missing.push("drCr");
+      }
+
+      if (missing.length > 0) return;
       if (!/^[0-9]{10}$/.test(accountForm.mobile))
-        return "Mobile must be 10 digits";
-      return "";
-    case "countryCode":
-      return !accountForm.countryCode ? "Country is required" : "";
-    case "stateCode":
-      return !accountForm.stateCode ? "State is required" : "";
-    case "district":
-      return !accountForm.district ? "District is required" : "";
-    case "city":
-      return !accountForm.city ? "City is required" : "";
-    case "address":
-      return !accountForm.address.trim() ? "Address is required" : "";
-    case "panCard":
-      return !accountForm.panCard.trim() ? "PAN Card is required" : "";
-    case "aadharCard":
-      return !accountForm.aadharCard.trim() ? "Aadhar Card is required" : "";
-    default:
-      return "";
-  }
-};
+        return toast.error("Mobile must be 10 digits");
+      if (accountErrors.panCard || accountErrors.aadharCard)
+        return toast.error("Please fix PAN / Aadhar errors");
 
-const accErr = (field: keyof NewAccountData) =>
-  getAccountError(field) ? (
-    <p className="mt-1 text-xs text-red-500">{getAccountError(field)}</p>
-  ) : null;
+      const res = await apiHelper.post("/accounts", {
+        accountName: accountForm.accountName,
+        printName: accountForm.accountName,
+        mobile: accountForm.mobile,
+        country: accountForm.country,
+        countryCode: accountForm.countryCode,
+        state: accountForm.state,
+        stateCode: accountForm.stateCode,
+        district: accountForm.district,
+        city: accountForm.city,
+        address1: accountForm.address,
+        panCard: accountForm.panCard,
+        aadharNo: accountForm.aadharCard,
+        group: accountForm.group,
+        openingBalance: isCreditorGroup
+          ? Number(accountForm.openingBalance)
+          : 0,
+        drCr:
+          accountForm.group === "Supplier"
+            ? "Cr"
+            : isCreditorGroup
+              ? accountForm.drCr
+              : null,
+      });
 
-const validateField = (field: keyof NewAccountData, value: string) => {
-  let error = "";
-  if (field === "panCard") {
-    if (!value.trim()) error = "PAN Card is required";
-    else if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/i.test(value))
-      error = "Enter a valid PAN Card number";
-  }
-  if (field === "aadharCard") {
-    if (!value.trim()) error = "Aadhar Card is required";
-    else if (!/^\d{12}$/.test(value)) error = "Enter a valid Aadhar Card number";
-  }
-  setAccountErrors((prev) => ({ ...prev, [field]: error }));
-};
+      const account = res.data?.data || res.data;
+      if (!account?.id) {
+        toast.error("Failed to create account. Invalid response.");
+        return;
+      }
 
-const closeAccountDrawer = () => {
-  setAccountModalOpen(false);
-  setAccountForm(emptyAccount);
-  setAccountTouched(false);
-  setAccountErrors({});
-};
+      const newParty: PartyOption = {
+        id: String(account.id),
+        name: account.accountName,
+        mobile: Number(accountForm.mobile),
+        stateCode: accountForm.stateCode, // GST (CGST/SGST vs IGST) isi se decide hota hai
+      };
 
-const handleCreateAccount = async () => {
-  try {
-    setAccountTouched(true);
-
-    const required: (keyof NewAccountData)[] = [
-      "accountName",
-      "mobile",
-      "countryCode",
-      "stateCode",
-      "district",
-      "city",
-      "address",
-      "panCard",
-      "aadharCard",
-      "group",
-    ];
-    const missing = required.filter((k) => !String(accountForm[k]).trim());
-
-    if (isCreditorGroup) {
-      if (!accountForm.openingBalance.trim()) missing.push("openingBalance");
-      if (!accountForm.drCr.trim()) missing.push("drCr");
+      setParties((prev) => [...prev, newParty]);
+      setPartyId(String(account.id));
+      toast.success("Account created successfully!");
+      closeAccountDrawer();
+    } catch (error: any) {
+      console.error(error);
+      toast.error(error.response?.data?.message || "Failed to create account");
     }
-
-    if (missing.length > 0) return;
-    if (!/^[0-9]{10}$/.test(accountForm.mobile))
-      return toast.error("Mobile must be 10 digits");
-    if (accountErrors.panCard || accountErrors.aadharCard)
-      return toast.error("Please fix PAN / Aadhar errors");
-
-    const res = await apiHelper.post("/accounts", {
-      accountName: accountForm.accountName,
-      printName: accountForm.accountName,
-      mobile: accountForm.mobile,
-      country: accountForm.country,
-      countryCode: accountForm.countryCode,
-      state: accountForm.state,
-      stateCode: accountForm.stateCode,
-      district: accountForm.district,
-      city: accountForm.city,
-      address1: accountForm.address,
-      panCard: accountForm.panCard,
-      aadharNo: accountForm.aadharCard,
-      group: accountForm.group,
-      openingBalance: isCreditorGroup ? Number(accountForm.openingBalance) : 0,
-      drCr:
-        accountForm.group === "Supplier"
-          ? "Cr"
-          : isCreditorGroup
-            ? accountForm.drCr
-            : null,
-    });
-
-    const account = res.data?.data || res.data;
-    if (!account?.id) {
-      toast.error("Failed to create account. Invalid response.");
-      return;
-    }
-
-    const newParty: PartyOption = {
-      id: String(account.id),
-      name: account.accountName,
-      mobile: Number(accountForm.mobile),
-      stateCode: accountForm.stateCode, // GST (CGST/SGST vs IGST) isi se decide hota hai
-    };
-
-    setParties((prev) => [...prev, newParty]);
-    setPartyId(String(account.id));
-    toast.success("Account created successfully!");
-    closeAccountDrawer();
-  } catch (error: any) {
-    console.error(error);
-    toast.error(error.response?.data?.message || "Failed to create account");
-  }
-};
+  };
   const handleBack = () => navigate("/purchase/Implement-purchase");
 
   // ── Save Bill ───────────────────────────────────────────────────────
@@ -1085,12 +1092,22 @@ const handleCreateAccount = async () => {
               Purchase Date
             </label>
             <DatePicker
-              value={purchaseDate ? new Date(purchaseDate) : undefined}
+              value={
+                purchaseDate
+                  ? new Date(purchaseDate.replace(/-/g, "/"))
+                  : undefined
+              }
               options={{ disableMobile: true }}
               onChange={(selectedDates: Date[]) => {
                 const val = selectedDates[0];
                 if (val instanceof Date && !isNaN(val.getTime())) {
-                  setPurchaseDate(val.toISOString().split("T")[0]);
+                  // Create a local YYYY-MM-DD string without UTC conversion
+                  const year = val.getFullYear();
+                  const month = String(val.getMonth() + 1).padStart(2, "0");
+                  const day = String(val.getDate()).padStart(2, "0");
+                  setPurchaseDate(`${year}-${month}-${day}`);
+                } else {
+                  setPurchaseDate(""); // handle clearing the date if needed
                 }
               }}
               placeholder="Select date..."
@@ -1957,7 +1974,7 @@ const handleCreateAccount = async () => {
       </SideDrawer>
 
       {/* Create Account - Right Drawer */}
-        {/* Create Account - Right Drawer */}
+      {/* Create Account - Right Drawer */}
       <SideDrawer
         show={accountModalOpen}
         onClose={closeAccountDrawer}
