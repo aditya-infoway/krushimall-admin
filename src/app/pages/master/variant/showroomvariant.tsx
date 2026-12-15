@@ -93,7 +93,10 @@ const rtoChargeFields = [
 
 const salesPriceFields = [
   { name: "salesPriceAgriculture", label: "Agriculture (0%)" },
-  { name: "salesPriceAgricultureFamily", label: "Agriculture with family (1%)" },
+  {
+    name: "salesPriceAgricultureFamily",
+    label: "Agriculture with family (1%)",
+  },
   { name: "salesPriceCommercial", label: "Commercial (10%)" },
 ] as const;
 
@@ -112,7 +115,8 @@ const RTO_TYPE_LABEL: Record<string, string> = {
 // Purane records me "Agriculture" ka matlab 1% tha, usse AgricultureFamily treat karte hain
 const normalizeRtoTaxType = (type?: string, percent?: number | string) => {
   if (!type) return "AgricultureFamily";
-  if (type === "Agriculture" && Number(percent) === 1) return "AgricultureFamily";
+  if (type === "Agriculture" && Number(percent) === 1)
+    return "AgricultureFamily";
   return type;
 };
 
@@ -512,12 +516,18 @@ export default function ShowroomVariantPage() {
     control,
     name: "insuranceTaxPercent",
   });
-  const rtoChargeAgriculture = useWatch({ control, name: "rtoChargeAgriculture" });
+  const rtoChargeAgriculture = useWatch({
+    control,
+    name: "rtoChargeAgriculture",
+  });
   const rtoChargeAgricultureFamily = useWatch({
     control,
     name: "rtoChargeAgricultureFamily",
   });
-  const rtoChargeCommercial = useWatch({ control, name: "rtoChargeCommercial" });
+  const rtoChargeCommercial = useWatch({
+    control,
+    name: "rtoChargeCommercial",
+  });
 
   // Find current tax values for Listbox
   const currentPurTax =
@@ -547,7 +557,10 @@ export default function ShowroomVariantPage() {
     };
 
     setValue("salesPriceAgriculture", priceFor(rtoChargeAgriculture));
-    setValue("salesPriceAgricultureFamily", priceFor(rtoChargeAgricultureFamily));
+    setValue(
+      "salesPriceAgricultureFamily",
+      priceFor(rtoChargeAgricultureFamily),
+    );
     setValue("salesPriceCommercial", priceFor(rtoChargeCommercial));
     // legacy salesPrice = Agriculture with family (purana default)
     setValue("salesPrice", priceFor(rtoChargeAgricultureFamily));
@@ -572,12 +585,18 @@ export default function ShowroomVariantPage() {
   // Ex-Showroom ya uska Tax % badalte hi teeno RTO charge auto-calculate
   // (Ex-Showroom + GST) x type %  — edit bhi kar sakte ho
   const autoFillRtoCharges = (exValue: string, exTax: string) => {
-    setValue("rtoChargeAgriculture", calcRtoCharge(exValue, exTax, "Agriculture"));
+    setValue(
+      "rtoChargeAgriculture",
+      calcRtoCharge(exValue, exTax, "Agriculture"),
+    );
     setValue(
       "rtoChargeAgricultureFamily",
       calcRtoCharge(exValue, exTax, "AgricultureFamily"),
     );
-    setValue("rtoChargeCommercial", calcRtoCharge(exValue, exTax, "Commercial"));
+    setValue(
+      "rtoChargeCommercial",
+      calcRtoCharge(exValue, exTax, "Commercial"),
+    );
   };
 
   const handleOpenAddDrawer = () => {
@@ -665,17 +684,33 @@ export default function ShowroomVariantPage() {
         item.rtoTaxPercent ?? RTO_TAX_MAP[editRtoTaxType] ?? "0",
       ),
       rtoChargeAgriculture: String(
-        item.rtoChargeAgriculture ?? calcRtoCharge(item.exShowroomPrice, item.exShowroomTaxPercent, "Agriculture"),
+        item.rtoChargeAgriculture ??
+          calcRtoCharge(
+            item.exShowroomPrice,
+            item.exShowroomTaxPercent,
+            "Agriculture",
+          ),
       ),
       rtoChargeAgricultureFamily: String(
         item.rtoChargeAgricultureFamily ??
-          calcRtoCharge(item.exShowroomPrice, item.exShowroomTaxPercent, "AgricultureFamily"),
+          calcRtoCharge(
+            item.exShowroomPrice,
+            item.exShowroomTaxPercent,
+            "AgricultureFamily",
+          ),
       ),
       rtoChargeCommercial: String(
-        item.rtoChargeCommercial ?? calcRtoCharge(item.exShowroomPrice, item.exShowroomTaxPercent, "Commercial"),
+        item.rtoChargeCommercial ??
+          calcRtoCharge(
+            item.exShowroomPrice,
+            item.exShowroomTaxPercent,
+            "Commercial",
+          ),
       ),
       salesPrice: String(item.salesPrice || ""),
-      salesPriceAgricultureFamily: String(item.salesPriceAgricultureFamily || ""),
+      salesPriceAgricultureFamily: String(
+        item.salesPriceAgricultureFamily || "",
+      ),
       salesPriceAgriculture: String(item.salesPriceAgriculture || ""),
       salesPriceCommercial: String(item.salesPriceCommercial || ""),
       status: item.status,
@@ -846,11 +881,15 @@ export default function ShowroomVariantPage() {
         rtoTaxType: "AgricultureFamily",
         rtoTaxPercent: 1,
         rtoChargeAgriculture: Number(data.rtoChargeAgriculture || 0),
-        rtoChargeAgricultureFamily: Number(data.rtoChargeAgricultureFamily || 0),
+        rtoChargeAgricultureFamily: Number(
+          data.rtoChargeAgricultureFamily || 0,
+        ),
         rtoChargeCommercial: Number(data.rtoChargeCommercial || 0),
         accessories: accessories.filter((a) => a.name.trim() !== ""),
         salesPrice: Number(data.salesPrice),
-        salesPriceAgricultureFamily: Number(data.salesPriceAgricultureFamily || 0),
+        salesPriceAgricultureFamily: Number(
+          data.salesPriceAgricultureFamily || 0,
+        ),
         salesPriceAgriculture: Number(data.salesPriceAgriculture || 0),
         salesPriceCommercial: Number(data.salesPriceCommercial || 0),
         status: data.status,
@@ -893,18 +932,18 @@ export default function ShowroomVariantPage() {
     return matchesSearch && matchesModel && matchesVariant;
   });
 
-const totalItems = filteredData.length;
-const totalPages = Math.ceil(totalItems / itemsPerPage);
-const indexOfLastItem = currentPage * itemsPerPage;
-const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-const currentItems = filteredData.slice(indexOfFirstItem, indexOfLastItem);
+  const totalItems = filteredData.length;
+  const totalPages = Math.ceil(totalItems / itemsPerPage);
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentItems = filteredData.slice(indexOfFirstItem, indexOfLastItem);
 
-// delete ke baad page khali na rahe
-useEffect(() => {
-  if (currentPage > totalPages && totalPages > 0) {
-    setCurrentPage(totalPages);
-  }
-}, [filteredData, currentPage, totalPages]);
+  // delete ke baad page khali na rahe
+  useEffect(() => {
+    if (currentPage > totalPages && totalPages > 0) {
+      setCurrentPage(totalPages);
+    }
+  }, [filteredData, currentPage, totalPages]);
 
   const modelFilterOptions = [
     { id: "All", name: "All Models" },
@@ -927,6 +966,28 @@ useEffect(() => {
   const isAllPageSelected =
     currentItems.length > 0 &&
     currentItems.every((item) => selectedIds.includes(item.id));
+
+  // Smart pagination: returns page numbers with "..." for skipped ranges
+  const getPageNumbers = (
+    current: number,
+    total: number,
+  ): (number | "...")[] => {
+    if (total <= 7) {
+      return Array.from({ length: total }, (_, i) => i + 1);
+    }
+
+    const pages: (number | "...")[] = [];
+
+    if (current <= 4) {
+      pages.push(1, 2, 3, 4, 5, "...", total);
+    } else if (current >= total - 3) {
+      pages.push(1, "...", total - 4, total - 3, total - 2, total - 1, total);
+    } else {
+      pages.push(1, "...", current - 1, current, current + 1, "...", total);
+    }
+
+    return pages;
+  };
 
   return (
     <div className="relative min-h-screen space-y-6 p-4 pb-28 text-gray-900 md:p-6 dark:text-gray-100">
@@ -1024,7 +1085,7 @@ useEffect(() => {
         <div className="overflow-x-auto">
           <Table
             hoverable
-            className="w-full min-w-[1500px] border-collapse text-left [&_.table-th]:font-semibold [&_td]:border [&_td]:border-gray-200 [&_th]:border [&_th]:border-gray-200 dark:[&_td]:border-dark-600 dark:[&_th]:border-dark-600"
+            className="dark:[&_td]:border-dark-600 dark:[&_th]:border-dark-600 w-full min-w-[1500px] border-collapse text-left [&_.table-th]:font-semibold [&_td]:border [&_td]:border-gray-200 [&_th]:border [&_th]:border-gray-200"
           >
             <THead className="dark:bg-dark-700/60 dark:border-dark-600 border-b border-gray-200 bg-gray-100">
               <Tr>
@@ -1057,22 +1118,22 @@ useEffect(() => {
                 <Th className="py-3.5 text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400">
                   Insurance
                 </Th>
-                <Th className="py-3.5 text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400 whitespace-nowrap">
+                <Th className="py-3.5 text-xs font-semibold tracking-wider whitespace-nowrap text-gray-500 uppercase dark:text-gray-400">
                   RTO Agriculture
                 </Th>
-                <Th className="py-3.5 text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400 whitespace-nowrap">
+                <Th className="py-3.5 text-xs font-semibold tracking-wider whitespace-nowrap text-gray-500 uppercase dark:text-gray-400">
                   RTO Agri+Family
                 </Th>
-                <Th className="py-3.5 text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400 whitespace-nowrap">
+                <Th className="py-3.5 text-xs font-semibold tracking-wider whitespace-nowrap text-gray-500 uppercase dark:text-gray-400">
                   RTO Commercial
                 </Th>
-                <Th className="py-3.5 text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400 whitespace-nowrap">
+                <Th className="py-3.5 text-xs font-semibold tracking-wider whitespace-nowrap text-gray-500 uppercase dark:text-gray-400">
                   Sales Agriculture
                 </Th>
-                <Th className="py-3.5 text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400 whitespace-nowrap">
+                <Th className="py-3.5 text-xs font-semibold tracking-wider whitespace-nowrap text-gray-500 uppercase dark:text-gray-400">
                   Sales Agri+Family
                 </Th>
-                <Th className="py-3.5 text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400 whitespace-nowrap">
+                <Th className="py-3.5 text-xs font-semibold tracking-wider whitespace-nowrap text-gray-500 uppercase dark:text-gray-400">
                   Sales Commercial
                 </Th>
                 <Th className="w-20 py-3.5 text-center text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400">
@@ -1100,12 +1161,12 @@ useEffect(() => {
                     />
                   </Td>
                   <Td className="py-4 font-medium text-gray-500">
-               {indexOfFirstItem + index + 1}
+                    {indexOfFirstItem + index + 1}
                   </Td>
-                  <Td className="max-w-[240px] min-w-[250px] !whitespace-normal break-words py-4 font-medium text-gray-900 dark:text-gray-400">
+                  <Td className="max-w-[240px] min-w-[250px] py-4 font-medium break-words !whitespace-normal text-gray-900 dark:text-gray-400">
                     {item.variantName}
                   </Td>
-                  <Td className="max-w-[250px] min-w-60 !whitespace-normal break-words py-4 font-medium text-gray-900 dark:text-gray-400">
+                  <Td className="max-w-[250px] min-w-60 py-4 font-medium break-words !whitespace-normal text-gray-900 dark:text-gray-400">
                     {item.model}
                   </Td>
                   <Td className="py-4 font-medium text-gray-900 dark:text-gray-400">
@@ -1189,112 +1250,132 @@ useEffect(() => {
             </TBody>
           </Table>
         </div>
-     {totalItems > 0 && (
-  <div className="dark:border-dark-700 dark:bg-dark-800 flex flex-col gap-4 rounded-b-xl border-t border-gray-200 bg-white px-4 py-4 md:flex-row md:items-center">
-    {/* Column 1: Show entries */}
-    <div className="order-1 flex items-center justify-center gap-2 text-sm text-gray-600 md:w-1/3 md:justify-start dark:text-gray-400">
-      <span>Show</span>
-      <div className="w-20">
-        <Menu as="div" className="relative inline-block w-full text-left">
-          <MenuButton className="dark:border-dark-600 dark:bg-dark-700 flex w-full items-center justify-between rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700 shadow-sm focus:outline-none dark:text-gray-200">
-            <span>{itemsPerPage}</span>
-            <svg className="ml-2 h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-              <path
-                fillRule="evenodd"
-                d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
-                clipRule="evenodd"
-              />
-            </svg>
-          </MenuButton>
-          <Transition
-            as={Fragment}
-            enter="transition ease-out duration-100"
-            enterFrom="transform opacity-0 scale-95"
-            enterTo="transform opacity-100 scale-100"
-            leave="transition ease-in duration-75"
-            leaveFrom="transform opacity-100 scale-100"
-            leaveTo="transform opacity-0 scale-95"
-          >
-            <MenuItems
-              anchor="bottom start"
-              className="dark:bg-dark-700 dark:border-dark-600 z-[200] w-20 space-y-0.5 rounded-lg border border-gray-200 bg-white p-1 shadow-xl ring-1 ring-black/5 [--anchor-gap:6px] focus:outline-none"
-            >
-              {entriesOptions.map((opt) => (
-                <MenuItem key={opt.id}>
-                  {({ active }) => (
+        {totalItems > 0 && (
+          <div className="dark:border-dark-700 dark:bg-dark-800 flex flex-col gap-4 rounded-b-xl border-t border-gray-200 bg-white px-4 py-4 md:flex-row md:items-center">
+            {/* Column 1: Show entries */}
+            <div className="order-1 flex items-center justify-center gap-2 text-sm text-gray-600 md:w-1/3 md:justify-start dark:text-gray-400">
+              <span>Show</span>
+              <div className="w-20">
+                <Menu
+                  as="div"
+                  className="relative inline-block w-full text-left"
+                >
+                  <MenuButton className="dark:border-dark-600 dark:bg-dark-700 flex w-full items-center justify-between rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700 shadow-sm focus:outline-none dark:text-gray-200">
+                    <span>{itemsPerPage}</span>
+                    <svg
+                      className="ml-2 h-4 w-4"
+                      viewBox="0 0 20 20"
+                      fill="currentColor"
+                    >
+                      <path
+                        fillRule="evenodd"
+                        d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z"
+                        clipRule="evenodd"
+                      />
+                    </svg>
+                  </MenuButton>
+                  <Transition
+                    as={Fragment}
+                    enter="transition ease-out duration-100"
+                    enterFrom="transform opacity-0 scale-95"
+                    enterTo="transform opacity-100 scale-100"
+                    leave="transition ease-in duration-75"
+                    leaveFrom="transform opacity-100 scale-100"
+                    leaveTo="transform opacity-0 scale-95"
+                  >
+                    <MenuItems
+                      anchor="bottom start"
+                      className="dark:bg-dark-700 dark:border-dark-600 z-[200] w-20 space-y-0.5 rounded-lg border border-gray-200 bg-white p-1 shadow-xl ring-1 ring-black/5 [--anchor-gap:6px] focus:outline-none"
+                    >
+                      {entriesOptions.map((opt) => (
+                        <MenuItem key={opt.id}>
+                          {({ active }) => (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setItemsPerPage(opt.id);
+                                setCurrentPage(1);
+                              }}
+                              className={`flex w-full items-center justify-between rounded-md px-3 py-1.5 text-sm font-medium ${
+                                opt.id === itemsPerPage
+                                  ? "bg-primary-500 text-white"
+                                  : active
+                                    ? "dark:bg-dark-600 bg-gray-100 text-gray-900 dark:text-white"
+                                    : "text-gray-700 dark:text-gray-200"
+                              }`}
+                            >
+                              {opt.name}
+                            </button>
+                          )}
+                        </MenuItem>
+                      ))}
+                    </MenuItems>
+                  </Transition>
+                </Menu>
+              </div>
+              <span>entries</span>
+            </div>
+
+            {/* Column 2: Page navigation */}
+            <div className="order-2 flex justify-center md:w-1/3">
+              <div className="dark:border-dark-700 dark:bg-dark-800 inline-flex items-center space-x-1 rounded-lg border border-gray-200 bg-white p-1 shadow-sm">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCurrentPage((prev) => Math.max(prev - 1, 1))
+                  }
+                  disabled={currentPage === 1}
+                  className="dark:hover:bg-dark-700 inline-flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-transparent dark:text-gray-400"
+                >
+                  <ChevronLeftIcon className="size-4" />
+                </button>
+
+                {getPageNumbers(currentPage, totalPages).map((page, idx) =>
+                  page === "..." ? (
+                    <span
+                      key={`ellipsis-${idx}`}
+                      className="inline-flex size-8 items-center justify-center text-sm font-medium text-gray-400"
+                    >
+                      ...
+                    </span>
+                  ) : (
                     <button
+                      key={page}
                       type="button"
-                      onClick={() => {
-                        setItemsPerPage(opt.id);
-                        setCurrentPage(1);
-                      }}
-                      className={`flex w-full items-center justify-between rounded-md px-3 py-1.5 text-sm font-medium ${
-                        opt.id === itemsPerPage
+                      onClick={() => setCurrentPage(page)}
+                      className={`inline-flex size-8 items-center justify-center rounded-md text-sm font-medium transition-colors ${
+                        page === currentPage
                           ? "bg-primary-500 text-white"
-                          : active
-                            ? "dark:bg-dark-600 bg-gray-100 text-gray-900 dark:text-white"
-                            : "text-gray-700 dark:text-gray-200"
+                          : "dark:hover:bg-dark-700 text-gray-600 hover:bg-gray-100 dark:text-gray-300"
                       }`}
                     >
-                      {opt.name}
+                      {page}
                     </button>
-                  )}
-                </MenuItem>
-              ))}
-            </MenuItems>
-          </Transition>
-        </Menu>
-      </div>
-      <span>entries</span>
-    </div>
+                  ),
+                )}
 
-    {/* Column 2: Page navigation */}
-    <div className="order-2 flex justify-center md:w-1/3">
-      <div className="dark:border-dark-700 dark:bg-dark-800 inline-flex items-center space-x-1 rounded-lg border border-gray-200 bg-white p-1 shadow-sm">
-        <button
-          type="button"
-          onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-          disabled={currentPage === 1}
-          className="dark:hover:bg-dark-700 inline-flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-transparent dark:text-gray-400"
-        >
-          <ChevronLeftIcon className="size-4" />
-        </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                  }
+                  disabled={currentPage === totalPages}
+                  className="dark:hover:bg-dark-700 inline-flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-transparent dark:text-gray-400"
+                >
+                  <ChevronRightIcon className="size-4" />
+                </button>
+              </div>
+            </div>
 
-        {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-          <button
-            key={page}
-            type="button"
-            onClick={() => setCurrentPage(page)}
-            className={`inline-flex size-8 items-center justify-center rounded-md text-sm font-medium transition-colors ${
-              page === currentPage
-                ? "bg-primary-500 text-white"
-                : "dark:hover:bg-dark-700 text-gray-600 hover:bg-gray-100 dark:text-gray-300"
-            }`}
-          >
-            {page}
-          </button>
-        ))}
-
-        <button
-          type="button"
-          onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
-          disabled={currentPage === totalPages}
-          className="dark:hover:bg-dark-700 inline-flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-transparent dark:text-gray-400"
-        >
-          <ChevronRightIcon className="size-4" />
-        </button>
-      </div>
-    </div>
-
-    {/* Column 3: Stats */}
-    <div className="order-3 flex items-center justify-center text-sm text-gray-500 select-none md:w-1/3 md:justify-end dark:text-gray-400">
-      <span>
-        {indexOfFirstItem + 1} - {Math.min(indexOfLastItem, totalItems)} of{" "}
-        {totalItems} entries
-      </span>
-    </div>
-  </div>
-)}
+            {/* Column 3: Stats */}
+            <div className="order-3 flex min-w-0 items-center justify-center text-sm text-gray-500 select-none md:w-1/3 md:justify-end dark:text-gray-400">
+              <span className="truncate">
+                {totalItems === 0 ? 0 : indexOfFirstItem + 1} -{" "}
+                {Math.min(indexOfLastItem, totalItems)} of {totalItems} entries
+              </span>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Floating Bulk Actions */}
@@ -1490,7 +1571,10 @@ useEffect(() => {
                         {...register("exShowroomPrice", {
                           ...validationRules.exShowroomPrice,
                           onChange: (e: any) =>
-                            autoFillRtoCharges(e.target.value, exShowroomTaxPercent),
+                            autoFillRtoCharges(
+                              e.target.value,
+                              exShowroomTaxPercent,
+                            ),
                         })}
                         error={errors?.exShowroomPrice?.message}
                       />
@@ -1570,7 +1654,6 @@ useEffect(() => {
                       ))}
                     </div>
                   </div>
-
 
                   {/* Accessories with Error Messages */}
                   <div>

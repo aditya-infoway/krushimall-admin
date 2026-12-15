@@ -94,8 +94,8 @@ export default function WebsiteVariantList() {
   const [selectedModelFilter, setSelectedModelFilter] = useState("All");
   // const [selectedYearFilter, setSelectedYearFilter] = useState("All");
   const [selectedStatusFilter, setSelectedStatusFilter] = useState("All");
-const [selectedCategoryFilter, setSelectedCategoryFilter] = useState("All");
-const [selectedYearFilter, setSelectedYearFilter] = useState("All");
+  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState("All");
+  const [selectedYearFilter, setSelectedYearFilter] = useState("All");
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [confirmState, setConfirmState] = useState<
     "pending" | "success" | "error"
@@ -103,97 +103,97 @@ const [selectedYearFilter, setSelectedYearFilter] = useState("All");
   const [confirmLoading, setConfirmLoading] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
   const [isBulkDelete, setIsBulkDelete] = useState(false);
-type FilterOption = {
-  id: string;
-  name: string;
-  categoryId?: string;
-  brandId?: string;
-  modelId?: string;
-};
+  type FilterOption = {
+    id: string;
+    name: string;
+    categoryId?: string;
+    brandId?: string;
+    modelId?: string;
+  };
 
-const [categories, setCategories] = useState<FilterOption[]>([]);
-const [brands, setBrands] = useState<FilterOption[]>([]);
-const [models, setModels] = useState<FilterOption[]>([]);
-const [modelYears, setModelYears] = useState<FilterOption[]>([]);
-const getCategories = async () => {
-  try {
-    const res = await apiHelper.get("/category");
-    const data = res?.data || res;
+  const [categories, setCategories] = useState<FilterOption[]>([]);
+  const [brands, setBrands] = useState<FilterOption[]>([]);
+  const [models, setModels] = useState<FilterOption[]>([]);
+  const [modelYears, setModelYears] = useState<FilterOption[]>([]);
+  const getCategories = async () => {
+    try {
+      const res = await apiHelper.get("/category");
+      const data = res?.data || res;
 
-    setCategories(
-      (Array.isArray(data) ? data : []).map((item: any) => ({
-        id: item.id,
-        name: item.categoryName,
-      }))
-    );
-  } catch {
-    setCategories([]);
-  }
-};
+      setCategories(
+        (Array.isArray(data) ? data : []).map((item: any) => ({
+          id: item.id,
+          name: item.categoryName,
+        })),
+      );
+    } catch {
+      setCategories([]);
+    }
+  };
 
-const getBrands = async () => {
-  try {
-    const res = await apiHelper.get("/brand");
-    const data = res?.data || res;
+  const getBrands = async () => {
+    try {
+      const res = await apiHelper.get("/brand");
+      const data = res?.data || res;
 
-   setBrands(
-  (Array.isArray(data) ? data : []).map((item: any) => ({
-    id: String(item.id),
-    name: item.brandName,
-    categoryId: String(item.categoryId),
-  }))
-);
-  } catch {
-    setBrands([]);
-  }
-};
+      setBrands(
+        (Array.isArray(data) ? data : []).map((item: any) => ({
+          id: String(item.id),
+          name: item.brandName,
+          categoryId: String(item.categoryId),
+        })),
+      );
+    } catch {
+      setBrands([]);
+    }
+  };
 
-const getModels = async () => {
-  try {
-    const res = await apiHelper.get("/model");
-    const data = res?.data || res;
+  const getModels = async () => {
+    try {
+      const res = await apiHelper.get("/model");
+      const data = res?.data || res;
 
-   setModels(
-  (Array.isArray(data) ? data : []).map((item: any) => ({
-    id: String(item.id),
-    name: item.modelName,
-    brandId: String(item.brandId),
-  }))
-);
-  } catch {
-    setModels([]);
-  }
-};
+      setModels(
+        (Array.isArray(data) ? data : []).map((item: any) => ({
+          id: String(item.id),
+          name: item.modelName,
+          brandId: String(item.brandId),
+        })),
+      );
+    } catch {
+      setModels([]);
+    }
+  };
 
-const getModelYears = async () => {
-  try {
-    const res = await apiHelper.get("/model-year");
-    const data = res?.data || res;
+  const getModelYears = async () => {
+    try {
+      const res = await apiHelper.get("/model-year");
+      const data = res?.data || res;
 
-    setModelYears(
-  (Array.isArray(data) ? data : []).map((item: any) => ({
-    id: String(item.id),
-    name: String(item.modelYear),
-    modelId: String(item.modelId),
-  }))
-);
-  } catch {
-    setModelYears([]);
-  }
-};
-useEffect(() => {
-  getCategories();
-  getBrands();
-  getModels();
-  getModelYears();
-}, []);
+      setModelYears(
+        (Array.isArray(data) ? data : []).map((item: any) => ({
+          id: String(item.id),
+          name: String(item.modelYear),
+          modelId: String(item.modelId),
+        })),
+      );
+    } catch {
+      setModelYears([]);
+    }
+  };
+  useEffect(() => {
+    getCategories();
+    getBrands();
+    getModels();
+    getModelYears();
+  }, []);
   // Selection states
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const fetchVariants = async () => {
     try {
       setLoading(true);
 
-    const res = await apiHelper.get("/website-variants?hideVendorAdmin=true");
+      const res = await apiHelper.get("/website-variants?hideVendorAdmin=true");
 
       setVariants(res.data.data || res.data);
     } catch (error) {
@@ -206,80 +206,82 @@ useEffect(() => {
   useEffect(() => {
     fetchVariants();
   }, []);
-  
- const categoryOptions = [
-  { id: "All", name: "All Categories" },
-  ...categories.map((c: any) => ({
-    id: String(c.id),
-    name: c.name,
-  })),
-];
 
-const brandOptions = [
-  { id: "All", name: "All Brands" },
-  ...(selectedCategoryFilter === "All"
-    ? []
-    : brands
-        .filter(b => b.categoryId === selectedCategoryFilter)
-        .map(b => ({
-          id: b.id,
-          name: b.name,
-        }))),
-];
+  const categoryOptions = [
+    { id: "All", name: "All Categories" },
+    ...categories.map((c: any) => ({
+      id: String(c.id),
+      name: c.name,
+    })),
+  ];
 
-const modelOptions = [
-  { id: "All", name: "All Models" },
-  ...(selectedBrandFilter === "All"
-    ? []
-    : models
-        .filter(m => m.brandId === selectedBrandFilter)
-        .map(m => ({
-          id: m.id,
-          name: m.name,
-        }))),
-];
-const yearFilterOptions = [
-  { id: "All", name: "All Years" },
-  ...(selectedModelFilter === "All"
-    ? []
-    : modelYears
-        .filter(y => y.modelId === selectedModelFilter)
-        .map(y => ({
-          id: y.id,
-          name: y.name,
-        }))),
-];
+  const brandOptions = [
+    { id: "All", name: "All Brands" },
+    ...(selectedCategoryFilter === "All"
+      ? []
+      : brands
+          .filter((b) => b.categoryId === selectedCategoryFilter)
+          .map((b) => ({
+            id: b.id,
+            name: b.name,
+          }))),
+  ];
 
-const statusFilterOptions = [
-  { id: "All", name: "All" },
-  { id: "ACTIVE", name: "ACTIVE" },
-  { id: "INACTIVE", name: "INACTIVE" },
-];
+  const modelOptions = [
+    { id: "All", name: "All Models" },
+    ...(selectedBrandFilter === "All"
+      ? []
+      : models
+          .filter((m) => m.brandId === selectedBrandFilter)
+          .map((m) => ({
+            id: m.id,
+            name: m.name,
+          }))),
+  ];
+  const yearFilterOptions = [
+    { id: "All", name: "All Years" },
+    ...(selectedModelFilter === "All"
+      ? []
+      : modelYears
+          .filter((y) => y.modelId === selectedModelFilter)
+          .map((y) => ({
+            id: y.id,
+            name: y.name,
+          }))),
+  ];
+
+  const statusFilterOptions = [
+    { id: "All", name: "All" },
+    { id: "ACTIVE", name: "ACTIVE" },
+    { id: "INACTIVE", name: "INACTIVE" },
+  ];
   // Filter logic
   const filteredData = variants.filter((item) => {
     const matchesSearch =
-     item.category?.categoryName.toLowerCase().includes(search.toLowerCase()) ||
+      item.category?.categoryName
+        .toLowerCase()
+        .includes(search.toLowerCase()) ||
       item.productName?.toLowerCase().includes(search.toLowerCase()) ||
       item.variant?.variantName?.toLowerCase().includes(search.toLowerCase()) ||
       item.variantCode?.toLowerCase().includes(search.toLowerCase()) ||
       item.brand?.brandName?.toLowerCase().includes(search.toLowerCase()) ||
       item.model?.modelName?.toLowerCase().includes(search.toLowerCase()) ||
-         item.modelYear?.modelYear.toString().includes(search.toLowerCase());
-const matchesCategoryDropdown =
-  selectedCategoryFilter === "All" ||
-  String(item.category?.id) === selectedCategoryFilter;
+      item.modelYear?.modelYear.toString().includes(search.toLowerCase());
+    const matchesCategoryDropdown =
+      selectedCategoryFilter === "All" ||
+      String(item.category?.id) === selectedCategoryFilter;
 
-const matchesBrandDropdown =
-  selectedBrandFilter === "All" ||
-  String(item.brand?.id) === selectedBrandFilter;
+    const matchesBrandDropdown =
+      selectedBrandFilter === "All" ||
+      String(item.brand?.id) === selectedBrandFilter;
 
-const matchesModelDropdown =
-  selectedModelFilter === "All" ||
-  String(item.model?.id) === selectedModelFilter;
+    const matchesModelDropdown =
+      selectedModelFilter === "All" ||
+      String(item.model?.id) === selectedModelFilter;
 
-const matchesYearDropdown =
-  selectedYearFilter === "All" ||
-  String(item.modelYear?.id) === selectedYearFilter;;
+    const matchesYearDropdown =
+      selectedYearFilter === "All" ||
+      String(item.modelYear?.id) === selectedYearFilter;
 
     const matchesStatusDropdown =
       selectedStatusFilter === "All" ||
@@ -400,6 +402,28 @@ const matchesYearDropdown =
     }
   };
 
+  // Smart pagination: returns page numbers with "..." for skipped ranges
+  const getPageNumbers = (
+    current: number,
+    total: number,
+  ): (number | "...")[] => {
+    if (total <= 7) {
+      return Array.from({ length: total }, (_, i) => i + 1);
+    }
+
+    const pages: (number | "...")[] = [];
+
+    if (current <= 4) {
+      pages.push(1, 2, 3, 4, 5, "...", total);
+    } else if (current >= total - 3) {
+      pages.push(1, "...", total - 4, total - 3, total - 2, total - 1, total);
+    } else {
+      pages.push(1, "...", current - 1, current, current + 1, "...", total);
+    }
+
+    return pages;
+  };
+
   return (
     <div className="relative min-h-screen space-y-6 p-4 pb-28 text-gray-900 md:p-6 dark:text-gray-100">
       {/* Upper Actions Control Toolbar Layout */}
@@ -481,16 +505,16 @@ const matchesYearDropdown =
                 data={categoryOptions}
                 value={
                   categoryOptions.find(
-                    (opt) => opt.id === selectedCategoryFilter
+                    (opt) => opt.id === selectedCategoryFilter,
                   ) || categoryOptions[0]
                 }
-              onChange={(opt: any) => {
-  setSelectedCategoryFilter(opt.id);
-  setSelectedBrandFilter("All");
-  setSelectedModelFilter("All");
-  setSelectedYearFilter("All");
-  setCurrentPage(1);
-}}
+                onChange={(opt: any) => {
+                  setSelectedCategoryFilter(opt.id);
+                  setSelectedBrandFilter("All");
+                  setSelectedModelFilter("All");
+                  setSelectedYearFilter("All");
+                  setCurrentPage(1);
+                }}
                 displayField="name"
               />
             </div>
@@ -502,16 +526,15 @@ const matchesYearDropdown =
               <Combobox
                 data={brandOptions}
                 value={
-                  brandOptions.find(
-                    (opt) => opt.id === selectedBrandFilter
-                  ) || brandOptions[0]
+                  brandOptions.find((opt) => opt.id === selectedBrandFilter) ||
+                  brandOptions[0]
                 }
-              onChange={(opt: any) => {
-  setSelectedBrandFilter(opt.id);
-  setSelectedModelFilter("All");
-  setSelectedYearFilter("All");
-  setCurrentPage(1);
-}}
+                onChange={(opt: any) => {
+                  setSelectedBrandFilter(opt.id);
+                  setSelectedModelFilter("All");
+                  setSelectedYearFilter("All");
+                  setCurrentPage(1);
+                }}
                 displayField="name"
               />
             </div>
@@ -523,15 +546,14 @@ const matchesYearDropdown =
               <Combobox
                 data={modelOptions}
                 value={
-                  modelOptions.find(
-                    (opt) => opt.id === selectedModelFilter
-                  ) || modelOptions[0]
+                  modelOptions.find((opt) => opt.id === selectedModelFilter) ||
+                  modelOptions[0]
                 }
-              onChange={(opt: any) => {
-  setSelectedModelFilter(opt.id);
-  setSelectedYearFilter("All");
-  setCurrentPage(1);
-}}
+                onChange={(opt: any) => {
+                  setSelectedModelFilter(opt.id);
+                  setSelectedYearFilter("All");
+                  setCurrentPage(1);
+                }}
                 displayField="name"
               />
             </div>
@@ -544,7 +566,7 @@ const matchesYearDropdown =
                 data={yearFilterOptions}
                 value={
                   yearFilterOptions.find(
-                    (opt) => opt.id === selectedYearFilter
+                    (opt) => opt.id === selectedYearFilter,
                   ) || yearFilterOptions[0]
                 }
                 onChange={(opt: any) => {
@@ -563,7 +585,7 @@ const matchesYearDropdown =
                 data={statusFilterOptions}
                 value={
                   statusFilterOptions.find(
-                    (opt) => opt.id === selectedStatusFilter
+                    (opt) => opt.id === selectedStatusFilter,
                   ) || statusFilterOptions[0]
                 }
                 onChange={(opt: any) => {
@@ -816,7 +838,7 @@ const matchesYearDropdown =
                     leaveTo="transform opacity-0 scale-95"
                   >
                     <MenuItems
-                        anchor="bottom start"
+                      anchor="bottom start"
                       className="dark:bg-dark-700 dark:border-dark-600 z-200 w-20 space-y-0.5 rounded-lg border border-gray-200 bg-white p-1 shadow-xl ring-1 ring-black/5 [--anchor-gap:6px] focus:outline-none"
                     >
                       {entriesOptions.map((opt) => (
@@ -877,8 +899,15 @@ const matchesYearDropdown =
                   <ChevronLeftIcon className="size-4" />
                 </button>
 
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                  (page) => (
+                {getPageNumbers(currentPage, totalPages).map((page, idx) =>
+                  page === "..." ? (
+                    <span
+                      key={`ellipsis-${idx}`}
+                      className="inline-flex size-8 items-center justify-center text-sm font-medium text-gray-400"
+                    >
+                      ...
+                    </span>
+                  ) : (
                     <button
                       key={page}
                       type="button"
@@ -908,8 +937,8 @@ const matchesYearDropdown =
             </div>
 
             {/* Column 3: Stats Summary */}
-            <div className="order-3 flex items-center justify-center text-sm text-gray-500 select-none md:w-1/3 md:justify-end dark:text-gray-400">
-              <span>
+            <div className="order-3 flex min-w-0 items-center justify-center text-sm text-gray-500 select-none md:w-1/3 md:justify-end dark:text-gray-400">
+              <span className="truncate">
                 {totalItems === 0 ? 0 : indexOfFirstItem + 1} -{" "}
                 {Math.min(indexOfLastItem, totalItems)} of {totalItems} entries
               </span>
@@ -1061,7 +1090,7 @@ const matchesYearDropdown =
 //   const [editId, setEditId] = useState<number | null>(null);
 //   const [variants, setVariants] = useState<WebsiteVariantType[]>([]);
 //   const [loading, setLoading] = useState(false);
-  
+
 //   // Pagination states
 //   const [currentPage, setCurrentPage] = useState(1);
 //   const [itemsPerPage, setItemsPerPage] = useState(10);
@@ -1074,7 +1103,7 @@ const matchesYearDropdown =
 //   const [selectedStatusFilter, setSelectedStatusFilter] = useState("All");
 //   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState("All");
 //   const [selectedYearFilter, setSelectedYearFilter] = useState("All");
-  
+
 //   // NEW: Variant Type filter states
 //   const [selectedVariantType, setSelectedVariantType] = useState<"ALL" | "NEW" | "USED">("ALL");
 

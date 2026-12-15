@@ -473,6 +473,28 @@ export default function Brand() {
     );
   };
 
+  // Smart pagination: returns page numbers with "..." for skipped ranges
+  const getPageNumbers = (
+    current: number,
+    total: number,
+  ): (number | "...")[] => {
+    if (total <= 7) {
+      return Array.from({ length: total }, (_, i) => i + 1);
+    }
+
+    const pages: (number | "...")[] = [];
+
+    if (current <= 4) {
+      pages.push(1, 2, 3, 4, 5, "...", total);
+    } else if (current >= total - 3) {
+      pages.push(1, "...", total - 4, total - 3, total - 2, total - 1, total);
+    } else {
+      pages.push(1, "...", current - 1, current, current + 1, "...", total);
+    }
+
+    return pages;
+  };
+
   return (
     <div className="relative min-h-screen space-y-6 p-4 pb-28 text-gray-900 md:p-6 dark:text-gray-100">
       {/* Upper Actions Control Toolbar Layout */}
@@ -901,8 +923,15 @@ export default function Brand() {
                   <ChevronLeftIcon className="size-4" />
                 </button>
 
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                  (page) => (
+                {getPageNumbers(currentPage, totalPages).map((page, idx) =>
+                  page === "..." ? (
+                    <span
+                      key={`ellipsis-${idx}`}
+                      className="inline-flex size-8 items-center justify-center text-sm font-medium text-gray-400"
+                    >
+                      ...
+                    </span>
+                  ) : (
                     <button
                       key={page}
                       type="button"
@@ -917,7 +946,6 @@ export default function Brand() {
                     </button>
                   ),
                 )}
-
                 <button
                   type="button"
                   onClick={() =>
@@ -932,8 +960,8 @@ export default function Brand() {
             </div>
 
             {/* Column 3: Stats Summary Metadata Counter info */}
-            <div className="order-3 flex items-center justify-center text-sm text-gray-500 select-none md:w-1/3 md:justify-end dark:text-gray-400">
-              <span>
+            <div className="order-3 flex min-w-0 items-center justify-center text-sm text-gray-500 select-none md:w-1/3 md:justify-end dark:text-gray-400">
+              <span className="truncate">
                 {totalItems === 0 ? 0 : indexOfFirstItem + 1} -{" "}
                 {Math.min(indexOfLastItem, totalItems)} of {totalItems} entries
               </span>

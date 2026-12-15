@@ -530,6 +530,31 @@ export default function ModelYear() {
     );
   };
 
+  // Smart pagination: returns array of page numbers + "..." markers
+  const getPageNumbers = (
+    current: number,
+    total: number,
+  ): (number | "...")[] => {
+    if (total <= 7) {
+      return Array.from({ length: total }, (_, i) => i + 1);
+    }
+
+    const pages: (number | "...")[] = [];
+
+    if (current <= 4) {
+      // Start: 1 2 3 4 5 ... total
+      pages.push(1, 2, 3, 4, 5, "...", total);
+    } else if (current >= total - 3) {
+      // End: 1 ... total-4 total-3 total-2 total-1 total
+      pages.push(1, "...", total - 4, total - 3, total - 2, total - 1, total);
+    } else {
+      // Middle: 1 ... current-1 current current+1 ... total
+      pages.push(1, "...", current - 1, current, current + 1, "...", total);
+    }
+
+    return pages;
+  };
+
   return (
     <div className="relative min-h-screen space-y-6 p-4 pb-28 text-gray-900 md:p-6 dark:text-gray-100">
       {/* Upper Actions Control Toolbar Layout */}
@@ -1025,9 +1050,15 @@ export default function ModelYear() {
                 >
                   <ChevronLeftIcon className="size-4" />
                 </button>
-
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                  (page) => (
+                {getPageNumbers(currentPage, totalPages).map((page, idx) =>
+                  page === "..." ? (
+                    <span
+                      key={`ellipsis-${idx}`}
+                      className="inline-flex size-8 items-center justify-center text-sm font-medium text-gray-400"
+                    >
+                      ...
+                    </span>
+                  ) : (
                     <button
                       key={page}
                       type="button"
