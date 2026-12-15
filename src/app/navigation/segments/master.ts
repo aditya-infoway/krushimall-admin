@@ -196,12 +196,19 @@ export const master: NavigationTree = {
       title: "Model",
       path: "/implement/implementmodel",
     },
-    {
+     {
       id: "implementvariant",
       type: "item",
       title: "Variant",
+      path: "/implement/variant",
+    },
+     {
+      id: "implementvariant",
+      type: "item",
+      title: "Implement Variant",
       path: "/implement/implementvariant",
     },
+   
     {
       id: "implementcolour",
       type: "item",

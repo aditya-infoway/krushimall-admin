@@ -355,6 +355,14 @@ const protectedRoutes: RouteObject = {
                 ).default,
               }),
             },
+              {
+              path: "variant",
+              lazy: async () => ({
+                Component: (
+                  await import("@/app/pages/implement/variant")
+                ).default,
+              }),
+            },
             {
               path: "implementcolour",
               lazy: async () => ({

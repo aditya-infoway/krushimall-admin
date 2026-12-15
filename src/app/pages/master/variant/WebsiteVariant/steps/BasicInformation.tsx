@@ -170,9 +170,11 @@ export function BasicInformation({
         ? editData.availableDistricts
         : [],
 
-      availableDealers: Array.isArray(editData.availableDealers)
-        ? editData.availableDealers
-        : [],
+          dealerName: editData.dealerName ?? "",
+      dealerMobile: editData.dealerMobile ?? "",
+      dealerEmail: editData.dealerEmail ?? "",
+      dealerGstNo: editData.dealerGstNo ?? "",
+      dealerAddress: editData.dealerAddress ?? "",
 
       stockStatus: editData.stockStatus ?? "",
 
@@ -224,7 +226,11 @@ export function BasicInformation({
         customColorCode: data.customColorCode,
         availableStates: data.availableStates,
         availableDistricts: data.availableDistricts,
-        availableDealers: data.availableDealers,
+              dealerName: data.dealerName,
+        dealerMobile: data.dealerMobile,
+        dealerEmail: data.dealerEmail,
+        dealerGstNo: data.dealerGstNo,
+        dealerAddress: data.dealerAddress,
         stockStatus: data.stockStatus,
         seoTitle: data.seoTitle,
         seoUrl: data.seoUrl,
@@ -805,7 +811,7 @@ export function BasicInformation({
             Select where this tractor is available
           </p>
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
+             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
             {/* Country */}
             <div>
               <Controller
@@ -902,36 +908,7 @@ export function BasicInformation({
               />
             </div>
 
-            <div>
-              {/* <label className="mb-1 block text-sm font-medium">
-                {" "}
-                Available Dealers <span className="text-red-500">*</span>{" "}
-              </label> */}
-              <Controller
-                name="availableDealers"
-                control={control}
-                render={({ field }) => (
-                  <Combobox
-                    data={dealerOptions}
-                    value={dealerOptions.filter((option: any) =>
-                      field.value?.includes(option.value),
-                    )}
-                    displayField="label"
-                    placeholder="Search Dealers"
-                    label="Available Dealers"
-                         searchFields={["label"]}
-                    multiple
-                    error={errors.availableDealers?.message}
-                    onChange={(selected: any[]) => {
-                      field.onChange(
-                        selected?.map((item: any) => item.value) || [],
-                      );
-                    }}
-                  />
-                )}
-              />
-            </div>
-
+         
             <div>
               <Controller
                 name="stockStatus"
@@ -954,6 +931,50 @@ export function BasicInformation({
                     }}
                   />
                 )}
+              />
+            </div>
+            
+          </div>
+            <h4 className="mt-8 mb-4 text-base font-semibold">Dealer Details</h4>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <Input
+              {...register("dealerName")}
+              label="Dealer Name *"
+              placeholder="Enter dealer name"
+              error={errors?.dealerName?.message}
+            />
+
+            <Input
+              {...register("dealerMobile")}
+              label="Mobile Number *"
+              type="tel"
+              inputMode="numeric"
+              placeholder="Enter mobile number"
+              error={errors?.dealerMobile?.message}
+            />
+
+            <Input
+              {...register("dealerEmail")}
+              label="Email *"
+              type="email"
+              placeholder="Enter email"
+              error={errors?.dealerEmail?.message}
+            />
+
+            <Input
+              {...register("dealerGstNo")}
+              label="GST No. (Optional)"
+              placeholder="Enter GST number"
+              error={errors?.dealerGstNo?.message}
+            />
+
+            <div className="md:col-span-2 lg:col-span-4">
+              <Textarea
+                {...register("dealerAddress")}
+                label="Address *"
+                placeholder="Enter dealer address"
+                rows={3}
+                error={errors?.dealerAddress?.message}
               />
             </div>
           </div>

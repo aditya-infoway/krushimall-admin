@@ -61,7 +61,11 @@ showCustomColor: false,
   // Dealer Availability
   availableStates: [],
 availableDistricts: [],
-availableDealers: [],
+dealerName: "",
+dealerMobile: "",
+dealerEmail: "",
+dealerGstNo: "",
+dealerAddress: "",
   stockStatus: "",
   
   // SEO Details

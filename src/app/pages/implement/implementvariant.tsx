@@ -28,14 +28,25 @@ import apiHelper from "@/utils/apiHelper";
 import { toast } from "sonner";
 import { ConfirmModal } from "@/components/shared/ConfirmModal";
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
-
+import * as XLSX from "xlsx";
 // ─── Types ──────────────────────────────────────────────────────────────────
 interface ImplementVariantItem {
   id: number;
+  variantId: number;
   variantName: string;
+
+  // Master variant relation
+  variant?: {
+    id: number;
+    variantCode: string;
+    variantName: string;
+    image?: string;
+  };
+
   categoryId: number;
   brandId: number;
   modelId: number;
+
   category?: { id: number; categoryName: string };
   brand?: { id: number; brandName: string };
   model?: { id: number; modelName: string };
@@ -56,6 +67,7 @@ interface ImplementVariantItem {
 }
 
 interface FormValues {
+  variantId: string;
   variantName: string;
   categoryId: string;
   brandId: string;
@@ -122,6 +134,7 @@ const RTO_LABEL: Record<string, string> = {
 };
 
 const emptyForm: FormValues = {
+  variantId: "",
   variantName: "",
   categoryId: "",
   brandId: "",
@@ -176,7 +189,10 @@ const ImplementVariant = () => {
 
   const [formData, setFormData] = useState<FormValues>(emptyForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
-
+  const [masterVariants, setMasterVariants] = useState<any[]>([]);
+  const [filteredMasterVariants, setFilteredMasterVariants] = useState<any[]>(
+    [],
+  );
   // ─── Price calculation (Purchase price sales price me nahi judta) ───────
   // Sales = Ex-Showroom(+tax) + Insurance(+tax) + RTO charge (sirf select kiya ho tab)
   // RTO charge = (Ex-Showroom + uska GST) x RTO type ka %
@@ -244,17 +260,43 @@ const ImplementVariant = () => {
   };
 
   useEffect(() => {
-    const load = async () => {
-      await Promise.all([
-        getVariants(),
-        getCategories(),
-        getBrands(),
-        getModels(),
-      ]);
-    };
-    load();
-  }, []);
+    if (formData.categoryId && formData.brandId && formData.modelId) {
+      const filtered = masterVariants.filter(
+        (v) =>
+          Number(v.categoryId) === Number(formData.categoryId) &&
+          Number(v.brandId) === Number(formData.brandId) &&
+          Number(v.modelId) === Number(formData.modelId),
+      );
 
+      setFilteredMasterVariants(filtered);
+    } else {
+      setFilteredMasterVariants([]);
+    }
+  }, [formData.categoryId, formData.brandId, formData.modelId, masterVariants]);
+const getMasterVariants = async () => {
+  try {
+    const res = await apiHelper.get("/implement-variant-master");
+
+    console.log("Raw Master Variant Response:", res);
+
+    let data = [];
+
+    if (Array.isArray(res)) {
+      data = res;
+    } else if (Array.isArray(res?.data)) {
+      data = res.data;
+    } else if (Array.isArray(res?.data?.data)) {
+      data = res.data.data;
+    }
+
+    console.log("Final Master Variant Data:", data);
+
+    setMasterVariants(data);
+  } catch (error) {
+    console.error("Failed to fetch master variants:", error);
+    setMasterVariants([]);
+  }
+};
   // Cascade: Filter brands by category
   useEffect(() => {
     if (formData.categoryId) {
@@ -292,7 +334,83 @@ const ImplementVariant = () => {
       setErrors(newErrors);
     }
   };
+  useEffect(() => {
+    const load = async () => {
+      await Promise.all([
+        getVariants(),
+        getCategories(),
+        getBrands(),
+        getModels(),
+        getMasterVariants(),
+      ]);
+    };
+    load();
+  }, []);
+  const handleExportExcel = () => {
+    // Kuch rows select ki hain to sirf wahi, warna filter/search ke hisaab se saari rows
+    const source =
+      selectedIds.length > 0
+        ? items.filter((i) => selectedIds.includes(i.id))
+        : filteredData;
 
+    if (source.length === 0) {
+      toast.error("No data to export");
+      return;
+    }
+
+    const rows = source.map((item, idx) => ({
+      "S.No": idx + 1,
+      Variant: item.variantName,
+      Category: item.category?.categoryName || "",
+      Brand: item.brand?.brandName || "",
+      Model: item.model?.modelName || "",
+      "Pur Price": item.purPrice ?? 0,
+      "Pur Tax %": item.purTaxPercent ?? 0,
+      "Ex-Showroom": item.exShowroomPrice ?? 0,
+      "Ex-Showroom Tax %": item.exShowroomTaxPercent ?? 0,
+      Insurance: item.insurance ?? 0,
+      "Insurance Tax %": item.insuranceTaxPercent ?? 0,
+      "RTO %": item.rtoTaxPercent ?? "",
+      "RTO Charge": item.rtoCharge ?? "",
+      "Sales Price": item.salesPrice ?? 0,
+      Status: item.status,
+      Created: item.createdAt
+        ? new Date(item.createdAt).toLocaleDateString("en-GB", {
+            day: "numeric",
+            month: "short",
+            year: "numeric",
+          })
+        : "",
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(rows);
+    ws["!cols"] = [
+      { wch: 6 },
+      { wch: 28 },
+      { wch: 16 },
+      { wch: 18 },
+      { wch: 16 },
+      { wch: 12 },
+      { wch: 10 },
+      { wch: 14 },
+      { wch: 18 },
+      { wch: 12 },
+      { wch: 16 },
+      { wch: 8 },
+      { wch: 12 },
+      { wch: 14 },
+      { wch: 10 },
+      { wch: 14 },
+    ];
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Implement Variants");
+    XLSX.writeFile(
+      wb,
+      `ImplementVariants_${new Date().toISOString().slice(0, 10)}.xlsx`,
+    );
+    toast.success("Excel downloaded!");
+  };
   const handleOpenAddDrawer = () => {
     setEditId(null);
     setFormData(emptyForm);
@@ -302,23 +420,40 @@ const ImplementVariant = () => {
 
   const handleOpenEditDrawer = (item: ImplementVariantItem) => {
     setEditId(item.id);
+
     setFormData({
+      variantId: String(item.variantId || ""),
       variantName: item.variantName || "",
+
       categoryId: String(item.categoryId || ""),
       brandId: String(item.brandId || ""),
       modelId: String(item.modelId || ""),
-      purPrice: String(item.purPrice || ""),
+
+      purPrice: String(item.purPrice ?? ""),
       purTaxPercent: String(item.purTaxPercent ?? "18"),
-      exShowroomPrice: String(item.exShowroomPrice || ""),
+
+      exShowroomPrice: String(item.exShowroomPrice ?? ""),
       exShowroomTaxPercent: String(item.exShowroomTaxPercent ?? "18"),
-      insurance: String(item.insurance || ""),
+
+      insurance: String(item.insurance ?? ""),
       insuranceTaxPercent: String(item.insuranceTaxPercent ?? "18"),
+
       rtoTaxPercent:
         item.rtoTaxPercent === null || item.rtoTaxPercent === undefined
           ? "NONE"
           : String(item.rtoTaxPercent),
+
       status: item.status,
     });
+
+    setFilteredBrands(
+      brands.filter((b) => Number(b.categoryId) === Number(item.categoryId)),
+    );
+
+    setFilteredModels(
+      models.filter((m) => Number(m.brandId) === Number(item.brandId)),
+    );
+
     setErrors({});
     setShowDrawer(true);
   };
@@ -386,10 +521,7 @@ const ImplementVariant = () => {
         exShowroomTaxPercent: item.exShowroomTaxPercent,
         insurance: item.insurance,
         insuranceTaxPercent: item.insuranceTaxPercent,
-        rtoTaxPercent:
-          formData.rtoTaxPercent === "NONE"
-            ? null
-            : Number(formData.rtoTaxPercent),
+        rtoTaxPercent: item.rtoTaxPercent ?? null,
         status: newStatus,
       });
     } catch (error) {
@@ -418,18 +550,28 @@ const ImplementVariant = () => {
 
     try {
       const payload = {
+        variantId: Number(formData.variantId),
         variantName: formData.variantName,
+
         categoryId: Number(formData.categoryId),
         brandId: Number(formData.brandId),
         modelId: Number(formData.modelId),
+
         purPrice: Number(formData.purPrice),
         purTaxPercent: Number(formData.purTaxPercent),
+
         exShowroomPrice: Number(formData.exShowroomPrice),
         exShowroomTaxPercent: Number(formData.exShowroomTaxPercent),
+
         insurance: formData.insurance === "" ? 0 : Number(formData.insurance),
+
         insuranceTaxPercent: Number(formData.insuranceTaxPercent),
-        // RTO select nahi kiya to null (sales price me add nahi hoga)
-        rtoTaxPercent: Number(formData.rtoTaxPercent),
+
+        rtoTaxPercent:
+          formData.rtoTaxPercent === "NONE"
+            ? null
+            : Number(formData.rtoTaxPercent),
+
         status: formData.status,
       };
 
@@ -535,7 +677,12 @@ const ImplementVariant = () => {
               <span className="hidden sm:inline">Filter</span>
             </button>
 
-            <button className="dark:bg-dark-800 dark:border-dark-500 dark:text-dark-200 inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50">
+            <button
+              type="button"
+              onClick={handleExportExcel}
+              title="Export Excel"
+              className="dark:bg-dark-800 dark:border-dark-500 dark:text-dark-200 inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50"
+            >
               <RiFileExcel2Fill className="text-lg text-green-500" />
             </button>
             <button className="dark:bg-dark-800 dark:border-dark-500 dark:text-dark-200 inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50">
@@ -631,6 +778,7 @@ const ImplementVariant = () => {
                   />
                 </Th>
                 <Th className={thCls}>S.No</Th>
+                  <Th className={thCls}>Variant Code</Th>
                 <Th className={thCls}>Variant</Th>
                 <Th className={thCls}>Category</Th>
                 <Th className={thCls}>Brand</Th>
@@ -667,8 +815,10 @@ const ImplementVariant = () => {
                     <Td className="py-4 font-medium text-gray-500">
                       {indexOfFirstItem + index + 1}
                     </Td>
-                    <Td className="max-w-[240px] min-w-[180px] py-4 font-medium break-words !whitespace-normal">
-                      {item.variantName}
+                    <Td className="py-4">{item.variant?.variantCode || "-"}</Td>
+
+                    <Td className="py-4">
+                      {item.variant?.variantName || item.variantName || "-"}
                     </Td>
                     <Td className="py-4">
                       {item.category?.categoryName || "-"}
@@ -997,6 +1147,8 @@ const ImplementVariant = () => {
                         handleInputChange("categoryId", val?.value || "");
                         handleInputChange("brandId", "");
                         handleInputChange("modelId", "");
+                        handleInputChange("variantId", "");
+                        handleInputChange("variantName", "");
                       }}
                       placeholder="Select Category"
                     />
@@ -1030,6 +1182,8 @@ const ImplementVariant = () => {
                       onChange={(val: any) => {
                         handleInputChange("brandId", val?.value || "");
                         handleInputChange("modelId", "");
+                        handleInputChange("variantId", "");
+                        handleInputChange("variantName", "");
                       }}
                       placeholder={
                         formData.categoryId
@@ -1065,9 +1219,11 @@ const ImplementVariant = () => {
                           }))
                           .find((o) => o.value === formData.modelId) || null
                       }
-                      onChange={(val: any) =>
-                        handleInputChange("modelId", val?.value || "")
-                      }
+                      onChange={(val: any) => {
+                        handleInputChange("modelId", val?.value || "");
+                        handleInputChange("variantId", "");
+                        handleInputChange("variantName", "");
+                      }}
                       placeholder={
                         formData.brandId ? "Select Model" : "Select Brand first"
                       }
@@ -1081,21 +1237,41 @@ const ImplementVariant = () => {
                   </div>
 
                   {/* Variant Name */}
+                  {/* Variant Name Dropdown */}
                   <div>
                     <label className="dark:text-dark-200 mb-1 block text-sm font-medium text-gray-700">
                       Variant Name <span className="text-red-500">*</span>
                     </label>
-                    <Input
-                      type="text"
-                      placeholder="Enter Variant Name"
-                      value={formData.variantName}
-                      onChange={(e) =>
-                        handleInputChange("variantName", e.target.value)
-                      }
-                    />
-                    {errors.variantName && (
+
+                   <Combobox
+  data={masterVariants.map((v) => ({
+    value: String(v.id),
+    label: v.variantName,
+  }))}
+  displayField="label"
+  searchFields={["label"]}
+  value={
+    masterVariants
+      .map((v) => ({
+        value: String(v.id),
+        label: v.variantName,
+      }))
+      .find((v) => v.value === formData.variantId) || null
+  }
+  onChange={(val: any) => {
+    const selected = masterVariants.find(
+      (v) => String(v.id) === val?.value
+    );
+
+    handleInputChange("variantId", val?.value || "");
+    handleInputChange("variantName", selected?.variantName || "");
+  }}
+  placeholder="Select Variant"
+/>
+
+                    {errors.variantId && (
                       <span className="text-xs text-orange-500">
-                        {errors.variantName}
+                        {errors.variantId}
                       </span>
                     )}
                   </div>
