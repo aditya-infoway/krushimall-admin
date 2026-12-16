@@ -273,30 +273,30 @@ const ImplementVariant = () => {
       setFilteredMasterVariants([]);
     }
   }, [formData.categoryId, formData.brandId, formData.modelId, masterVariants]);
-const getMasterVariants = async () => {
-  try {
-    const res = await apiHelper.get("/implement-variant-master");
+  const getMasterVariants = async () => {
+    try {
+      const res = await apiHelper.get("/implement-variant-master");
 
-    console.log("Raw Master Variant Response:", res);
+      console.log("Raw Master Variant Response:", res);
 
-    let data = [];
+      let data = [];
 
-    if (Array.isArray(res)) {
-      data = res;
-    } else if (Array.isArray(res?.data)) {
-      data = res.data;
-    } else if (Array.isArray(res?.data?.data)) {
-      data = res.data.data;
+      if (Array.isArray(res)) {
+        data = res;
+      } else if (Array.isArray(res?.data)) {
+        data = res.data;
+      } else if (Array.isArray(res?.data?.data)) {
+        data = res.data.data;
+      }
+
+      console.log("Final Master Variant Data:", data);
+
+      setMasterVariants(data);
+    } catch (error) {
+      console.error("Failed to fetch master variants:", error);
+      setMasterVariants([]);
     }
-
-    console.log("Final Master Variant Data:", data);
-
-    setMasterVariants(data);
-  } catch (error) {
-    console.error("Failed to fetch master variants:", error);
-    setMasterVariants([]);
-  }
-};
+  };
   // Cascade: Filter brands by category
   useEffect(() => {
     if (formData.categoryId) {
@@ -778,7 +778,7 @@ const getMasterVariants = async () => {
                   />
                 </Th>
                 <Th className={thCls}>S.No</Th>
-                  <Th className={thCls}>Variant Code</Th>
+                <Th className={thCls}>Variant Code</Th>
                 <Th className={thCls}>Variant</Th>
                 <Th className={thCls}>Category</Th>
                 <Th className={thCls}>Brand</Th>
@@ -818,7 +818,7 @@ const getMasterVariants = async () => {
                     <Td className="py-4">{item.variant?.variantCode || "-"}</Td>
 
                     <Td className="py-4">
-                      {item.variant?.variantName || item.variantName || "-"}
+                      {item.variant?.variantName  || "-"}
                     </Td>
                     <Td className="py-4">
                       {item.category?.categoryName || "-"}
@@ -1238,40 +1238,51 @@ const getMasterVariants = async () => {
 
                   {/* Variant Name */}
                   {/* Variant Name Dropdown */}
+                  {/* Variant Name Dropdown */}
                   <div>
                     <label className="dark:text-dark-200 mb-1 block text-sm font-medium text-gray-700">
                       Variant Name <span className="text-red-500">*</span>
                     </label>
 
-                   <Combobox
-  data={masterVariants.map((v) => ({
-    value: String(v.id),
-    label: v.variantName,
-  }))}
-  displayField="label"
-  searchFields={["label"]}
-  value={
-    masterVariants
-      .map((v) => ({
-        value: String(v.id),
-        label: v.variantName,
-      }))
-      .find((v) => v.value === formData.variantId) || null
-  }
-  onChange={(val: any) => {
-    const selected = masterVariants.find(
-      (v) => String(v.id) === val?.value
-    );
+                    <Combobox
+                      data={filteredMasterVariants.map((v) => ({
+                        value: String(v.id),
+                        label: v.variantName,
+                      }))}
+                      displayField="label"
+                      searchFields={["label"]}
+                      value={
+                        masterVariants
+                          .map((v) => ({
+                            value: String(v.id),
+                            label: v.variantName,
+                          }))
+                          .find((o) => o.value === formData.variantId) || null
+                      }
+                      onChange={(val: any) => {
+                        const selected = masterVariants.find(
+                          (v) => String(v.id) === val?.value,
+                        );
 
-    handleInputChange("variantId", val?.value || "");
-    handleInputChange("variantName", selected?.variantName || "");
-  }}
-  placeholder="Select Variant"
-/>
+                        handleInputChange("variantId", val?.value || "");
+                        handleInputChange(
+                          "variantName",
+                          selected?.variantName || "",
+                        );
+                      }}
+                      placeholder={
+                        formData.modelId
+                          ? filteredMasterVariants.length > 0
+                            ? "Select Variant"
+                            : "No variants for this model"
+                          : "Select Model first"
+                      }
+                      disabled={!formData.modelId}
+                    />
 
-                    {errors.variantId && (
+                    {errors.variantName && (
                       <span className="text-xs text-orange-500">
-                        {errors.variantId}
+                        {errors.variantName}
                       </span>
                     )}
                   </div>

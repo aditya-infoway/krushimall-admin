@@ -75,21 +75,33 @@ export const getBaseUrl = () => {
 
 const apiHelper = {
   // Image URL helper
-  getImageUrl: (imagePath: string | null | undefined): string => {
-    if (!imagePath) return "";
+    getImageUrl: (imagePath: string | null | undefined): string => {
+    if (!imagePath || typeof imagePath !== "string") return "";
 
-    // Full URL or base64
-    if (imagePath.startsWith("http") || imagePath.startsWith("data:")) {
+    // Full URL, base64 ya local preview
+    if (
+      imagePath.startsWith("http") ||
+      imagePath.startsWith("data:") ||
+      imagePath.startsWith("blob:")
+    ) {
       return imagePath;
     }
 
+    // Windows backslash fix: uploads\abc.jpg -> uploads/abc.jpg
+    const path = imagePath.replace(/\\/g, "/");
+
     // Leading slash
-    if (imagePath.startsWith("/")) {
-      return `${getBaseUrl()}${imagePath}`;
+    if (path.startsWith("/")) {
+      return `${getBaseUrl()}${path}`;
+    }
+
+    // Already "uploads/..." se shuru hai (double uploads na bane)
+    if (path.startsWith("uploads/")) {
+      return `${getBaseUrl()}/${path}`;
     }
 
     // Filename only
-    return `${getBaseUrl()}/uploads/${imagePath}`;
+    return `${getBaseUrl()}/uploads/${path}`;
   },
 
   // GET

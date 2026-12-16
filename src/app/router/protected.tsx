@@ -379,8 +379,30 @@ const protectedRoutes: RouteObject = {
                 ).default,
               }),
             },
+             {
+          path: "implement-website-varaint",
+          children: [
+            {
+              index: true,
+              lazy: async () => ({
+                Component: (
+                  await import("@/app/pages/implement/implementwebsitevariantList")
+                ).default,
+              }),
+            },
+            {
+              path: "create",
+              lazy: async () => ({
+                Component: (
+                  await import("@/app/pages/implement/implement-website-varaint/index")
+                ).default,
+              }),
+            },
           ],
         },
+      ],   // <- NEW: implement ka children close
+    },     // <- NEW: implement ka object close
+
         {
           path: "usermaster",
           children: [

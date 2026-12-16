@@ -221,5 +221,11 @@ export const master: NavigationTree = {
       title: "Create Implement",
       path: "/implement/createimplement",
     },
+     {
+      id: "createimplement",
+      type: "item",
+      title: "Implement Website Varaint",
+      path: "/implement/implement-website-varaint",
+    },
   ],
 };
