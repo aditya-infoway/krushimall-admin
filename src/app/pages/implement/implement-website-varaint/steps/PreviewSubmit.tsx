@@ -13,7 +13,7 @@ import {
   Send,
 } from "lucide-react";
 import { toast } from "sonner";
-
+import { useNavigate } from "react-router";
 // Local Imports
 import apiHelper from "@/utils/apiHelper";
 import { Button } from "@/components/ui";
@@ -34,7 +34,23 @@ const MEDIA_STEP_INDEX = 5;
 // Data flat ho ya nested (mechanical.x / partsCondition.x etc.) - dono chalega
 const g = (data: any, group: string, key: string) =>
   data?.[key] ?? data?.[group]?.[key];
+// Parse if backend sends JSON string
+// DB Json column hai → Prisma object deta hai. Par agar kabhi string aaye to parse.
+const parse = (v: any) => {
+  if (typeof v === "string") {
+    try {
+      return JSON.parse(v);
+    } catch {
+      return v;
+    }
+  }
+  return v;
+};
 
+const gn = (data: any, group: string, key: string) => {
+  const grp = parse(data?.[group]);
+  return grp?.[key] ?? data?.[key];
+};
 const show = (v: any): string | number =>
   v === null || v === undefined || v === "" ? "-" : v;
 
@@ -48,8 +64,7 @@ const money = (v: any) =>
     ? "-"
     : `₹ ${Number(v).toLocaleString("en-IN")}`;
 
-const fmtDate = (v: any) =>
-  v ? new Date(v).toLocaleDateString("en-IN") : "-";
+const fmtDate = (v: any) => (v ? new Date(v).toLocaleDateString("en-IN") : "-");
 
 const listText = (v: any) =>
   Array.isArray(v) && v.length > 0 ? v.join(", ") : "-";
@@ -73,7 +88,7 @@ export function PreviewSubmit({
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [showGallery, setShowGallery] = useState(false);
   const [data, setData] = useState<any>(null);
-
+  const navigate = useNavigate();
   // ─── Load data ──────────────────────────────────────────────────────
   useEffect(() => {
     const loadData = async () => {
@@ -84,6 +99,7 @@ export function PreviewSubmit({
         const variant = res.data?.data ?? res.data;
 
         setData(variant);
+
         setSelectedIndex(0);
 
         if (isEditMode && variant?.agreed) setAgreed(true);
@@ -103,7 +119,7 @@ export function PreviewSubmit({
     data?.rearView,
     data?.mainImplement,
     data?.workingMechanism,
-    data?.controlPanel,
+    // data?.controlPanel,
     data?.serialNumberImage,
     data?.attachmentsImage,
     data?.tyresWheels,
@@ -183,7 +199,7 @@ export function PreviewSubmit({
       });
 
       toast.success("Implement submitted successfully!");
-      setFinished(true);
+      navigate("/implement/implement-website-varaint");
     } catch (error: any) {
       console.error("Submit Error:", error);
       toast.error(
@@ -285,11 +301,11 @@ export function PreviewSubmit({
               </div>
               <div className="flex items-center gap-1.5">
                 <CalendarDays className="h-4 w-4 text-gray-500" />
-                <span className="text-gray-700">
-                  {data?.launchYear
-                    ? new Date(data.launchYear).getFullYear()
-                    : "-"}
-                </span>
+           <span className="text-gray-700">
+  {data?.manufacturingYear
+    ? String(data.manufacturingYear).slice(0, 4)
+    : "-"}
+</span>
               </div>
             </div>
 
@@ -346,11 +362,11 @@ export function PreviewSubmit({
       <div className="space-y-6">
         {/* Basic Information */}
         <PreviewSection title="Basic Information">
-        <PreviewRow label="Category" value={show(data?.categoryName)} />
-<PreviewRow label="Brand" value={show(data?.brandName)} />
-<PreviewRow label="Model" value={show(data?.modelName)} />
-<PreviewRow label="Variant" value={show(data?.variantName)} />
-   <PreviewRow label="Colors" value={show(data?.color)} />
+          <PreviewRow label="Category" value={show(data?.categoryName)} />
+          <PreviewRow label="Brand" value={show(data?.brandName)} />
+          <PreviewRow label="Model" value={show(data?.modelName)} />
+          <PreviewRow label="Variant" value={show(data?.variantName)} />
+          <PreviewRow label="Colors" value={show(data?.color)} />
           <PreviewRow
             label="Variant Code"
             value={show(data?.variantCode ?? data?.variant?.variantCode)}
@@ -383,7 +399,6 @@ export function PreviewSubmit({
             value={fmtDate(data?.purchaseYear)}
           />
           {/* <PreviewRow label="Stock Status" value={show(data?.stockStatus)} /> */}
-       
         </PreviewSection>
 
         {/* Short description */}
@@ -418,7 +433,9 @@ export function PreviewSubmit({
           <PreviewRow label="Owner Type" value={show(data?.ownerType)} />
           <PreviewRow
             label="Ownership Proof"
-            value={data?.ownershipProofAvailable ? "Available" : "Not Available"}
+            value={
+              data?.ownershipProofAvailable ? "Available" : "Not Available"
+            }
           />
           <PreviewRow label="Usage" value={show(data?.usage)} />
         </PreviewSection>
@@ -485,7 +502,9 @@ export function PreviewSubmit({
           {data?.drumSize && (
             <PreviewRow label="Drum Size" value={data.drumSize} />
           )}
-          {data?.fanType && <PreviewRow label="Fan Type" value={data.fanType} />}
+          {data?.fanType && (
+            <PreviewRow label="Fan Type" value={data.fanType} />
+          )}
           {data?.cleaningSystem && (
             <PreviewRow label="Cleaning System" value={data.cleaningSystem} />
           )}
@@ -507,6 +526,7 @@ export function PreviewSubmit({
         </PreviewSection>
 
         {/* Condition */}
+        {/* Condition */}
         <PreviewSection title="Condition">
           <PreviewRow
             label="Overall Condition"
@@ -514,23 +534,23 @@ export function PreviewSubmit({
           />
           <PreviewRow
             label="Main Machine Condition"
-            value={show(g(data, "mechanical", "mainMachineCondition"))}
+            value={show(gn(data, "mechanical", "mainMachineCondition"))}
           />
           <PreviewRow
             label="Drive System"
-            value={show(g(data, "mechanical", "driveSystem"))}
+            value={show(gn(data, "mechanical", "driveSystem"))}
           />
           <PreviewRow
             label="Belt / Chain Condition"
-            value={show(g(data, "mechanical", "beltChainCondition"))}
+            value={show(gn(data, "mechanical", "beltChainCondition"))}
           />
           <PreviewRow
             label="Bearing Condition"
-            value={show(g(data, "mechanical", "bearingCondition"))}
+            value={show(gn(data, "mechanical", "bearingCondition"))}
           />
           <PreviewRow
             label="Gearbox Condition"
-            value={show(g(data, "mechanical", "gearboxCondition"))}
+            value={show(gn(data, "mechanical", "gearboxCondition"))}
           />
           <PreviewRow label="Oil Leakage" value={show(data?.oilLeakage)} />
           <PreviewRow
@@ -539,23 +559,23 @@ export function PreviewSubmit({
           />
           <PreviewRow
             label="Wiring"
-            value={show(g(data, "electrical", "wiring"))}
+            value={show(gn(data, "electrical", "wiring"))}
           />
           <PreviewRow
             label="Motor / Starter"
-            value={show(g(data, "electrical", "motorStarter"))}
+            value={show(gn(data, "electrical", "motorStarter"))}
           />
           <PreviewRow
             label="Battery"
-            value={show(g(data, "electrical", "battery"))}
+            value={show(gn(data, "electrical", "battery"))}
           />
           <PreviewRow
             label="Lights"
-            value={show(g(data, "electrical", "lights"))}
+            value={show(gn(data, "electrical", "lights"))}
           />
           <PreviewRow
             label="Control Panel"
-            value={show(g(data, "electrical", "controlPanel"))}
+            value={show(parse(data?.electrical)?.controlPanel)}
           />
         </PreviewSection>
 
@@ -634,7 +654,10 @@ export function PreviewSubmit({
 
         {/* Price */}
         <PreviewSection title="Price">
-          <PreviewRow label="Expected Price" value={money(data?.expectedPrice)} />
+          <PreviewRow
+            label="Expected Price"
+            value={money(data?.expectedPrice)}
+          />
           <PreviewRow label="Negotiable" value={show(data?.negotiable)} />
           <PreviewRow
             label="Exchange Available"
@@ -658,7 +681,7 @@ export function PreviewSubmit({
         </PreviewSection>
 
         {/* SEO */}
-        <PreviewSection title="SEO Details">
+        {/* <PreviewSection title="SEO Details">
           <PreviewRow label="SEO Title" value={show(data?.seoTitle)} />
           <PreviewRow label="SEO URL" value={show(data?.seoUrl)} />
           <PreviewRow
@@ -666,7 +689,7 @@ export function PreviewSubmit({
             value={show(data?.metaDescription)}
           />
           <PreviewRow label="Keywords" value={show(data?.keywords)} />
-        </PreviewSection>
+        </PreviewSection> */}
 
         {/* Media & Documents */}
         <div className="rounded-xl border border-gray-200 p-6 shadow-sm">
@@ -768,9 +791,7 @@ export function PreviewSubmit({
                   </a>
                 ))}
                 {documents.length === 0 && (
-                  <p className="text-sm text-gray-400">
-                    No documents uploaded
-                  </p>
+                  <p className="text-sm text-gray-400">No documents uploaded</p>
                 )}
               </div>
             </div>
@@ -871,11 +892,7 @@ export function PreviewSubmit({
             onClick={handleSubmit}
           >
             <Send className="h-4 w-4" />
-            {loading
-              ? "Submitting..."
-              : isEditMode
-                ? "Update"
-                : "Submit"}
+            {loading ? "Submitting..." : isEditMode ? "Update" : "Submit"}
           </Button>
         </div>
       </div>

@@ -827,125 +827,138 @@ const AccessoriesPurchaseBill: React.FC<AccessoriesPurchaseBillProps> = ({
       case "address":
         return !accountForm.address.trim() ? "Address is required" : "";
 
-      case "panCard":
-        return !accountForm.panCard.trim() ? "PAN Card is required" : "";
+      // case "panCard":
+      //   return !accountForm.panCard.trim() ? "PAN Card is required" : "";
 
-      case "aadharCard":
-        return !accountForm.aadharCard.trim() ? "Aadhar Card is required" : "";
+      // case "aadharCard":
+      //   return !accountForm.aadharCard.trim() ? "Aadhar Card is required" : "";
 
       default:
         return "";
     }
   };
-  const validateField = (field: keyof NewAccountData, value: string) => {
-    let error = "";
+const validateField = (field: keyof NewAccountData, value: string) => {
+  let error = "";
+  const v = value.trim();
 
-    switch (field) {
-      case "panCard":
-        if (!value.trim()) {
-          error = "PAN Card is required";
-        } else if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/i.test(value)) {
-          error = "Enter a valid PAN Card number";
-        }
-        break;
+  switch (field) {
+    case "panCard":
+      if (v && !/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(v.toUpperCase())) {
+        error = "Enter a valid PAN Card number (e.g. ABCDE1234F)";
+      }
+      break;
 
-      case "aadharCard":
-        if (!value.trim()) {
-          error = "Aadhar Card is required";
-        } else if (!/^\d{12}$/.test(value)) {
-          error = "Enter a valid Aadhar Card number";
-        }
-        break;
+    case "aadharCard":
+      if (v && !/^\d{12}$/.test(v)) {
+        error = "Enter a valid 12-digit Aadhar Card number";
+      }
+      break;
+  }
+
+  setAccountErrors((prev) => ({
+    ...prev,
+    [field]: error,
+  }));
+};
+const handleCreateAccount = async () => {
+  try {
+    const required: (keyof NewAccountData)[] = [
+      "accountName",
+      "mobile",
+      "countryCode",
+      "stateCode",
+      "district",
+      "city",
+      "address",
+      "group",
+    ];
+
+    const missing = required.filter((k) => !String(accountForm[k]).trim());
+
+    if (isCreditorGroup) {
+      if (!accountForm.openingBalance.trim()) {
+        missing.push("openingBalance");
+      }
+      if (!accountForm.drCr.trim()) {
+        missing.push("drCr");
+      }
     }
 
-    setAccountErrors((prev) => ({
-      ...prev,
-      [field]: error,
-    }));
-  };
-  const handleCreateAccount = async () => {
-    try {
-      const required: (keyof NewAccountData)[] = [
-        "accountName",
-        "mobile",
-        "countryCode",
-        "stateCode",
-        "district",
-        "city",
-        "address",
-        "panCard",
-        "aadharCard",
-        "group",
-      ];
+    setAccountTouched(true);
 
-      const missing = required.filter((k) => !String(accountForm[k]).trim());
+    // ─── Optional format validation (sirf jab value ho) ───
+    const newErrors: Record<string, string> = {};
+    let hasFormatError = false;
 
-      if (isCreditorGroup) {
-        if (!accountForm.openingBalance.trim()) {
-          missing.push("openingBalance");
-        }
-
-        if (!accountForm.drCr.trim()) {
-          missing.push("drCr");
-        }
-      }
-
-      setAccountTouched(true);
-
-      if (missing.length > 0) return;
-
-      const res = await apiHelper.post("/accounts", {
-        accountName: accountForm.accountName,
-        printName: accountForm.accountName,
-        mobile: accountForm.mobile,
-        country: accountForm.country,
-        countryCode: accountForm.countryCode,
-        state: accountForm.state,
-        stateCode: accountForm.stateCode,
-        district: accountForm.district,
-        city: accountForm.city,
-        address1: accountForm.address,
-        panCard: accountForm.panCard,
-        aadharNo: accountForm.aadharCard,
-        group: accountForm.group,
-        openingBalance: isCreditorGroup
-          ? Number(accountForm.openingBalance)
-          : 0,
-
-        drCr:
-          accountForm.group === "Supplier"
-            ? "Cr"
-            : isCreditorGroup
-              ? accountForm.drCr
-              : null,
-      });
-
-      const account = res.data;
-
-      if (!account?.id) {
-        toast.error("Failed to create account. Invalid response.");
-        return;
-      }
-
-      const newParty = {
-        id: account.id,
-        name: account.accountName,
-        mobile: Number(accountForm.mobile),
-        stateCode: accountForm.stateCode,
-      };
-
-      setParties((prev) => [...prev, newParty]);
-      setPartyId(account.id);
-      toast.success("Account created successfully!");
-      setAccountModalOpen(false);
-      setAccountForm(emptyAccount);
-      setAccountTouched(false);
-    } catch (error: any) {
-      console.error(error);
-      toast.error(error.response?.data?.message || "Failed to create account");
+    const pan = accountForm.panCard.trim().toUpperCase();
+    if (pan && !/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(pan)) {
+      newErrors.panCard = "Enter a valid PAN Card number (e.g. ABCDE1234F)";
+      hasFormatError = true;
     }
-  };
 
+    const aadhar = accountForm.aadharCard.trim();
+    if (aadhar && !/^\d{12}$/.test(aadhar)) {
+      newErrors.aadharCard = "Enter a valid 12-digit Aadhar Card number";
+      hasFormatError = true;
+    }
+
+    if (hasFormatError) {
+      setAccountErrors((prev) => ({ ...prev, ...newErrors }));
+    }
+
+    if (missing.length > 0 || hasFormatError) return;
+
+    const res = await apiHelper.post("/accounts", {
+      accountName: accountForm.accountName,
+      printName: accountForm.accountName,
+      mobile: accountForm.mobile,
+      country: accountForm.country,
+      countryCode: accountForm.countryCode,
+      state: accountForm.state,
+      stateCode: accountForm.stateCode,
+      district: accountForm.district,
+      city: accountForm.city,
+      address1: accountForm.address,
+      panCard: pan || null,
+      aadharNo: aadhar || null,
+      group: accountForm.group,
+      openingBalance: isCreditorGroup
+        ? Number(accountForm.openingBalance)
+        : 0,
+      drCr:
+        accountForm.group === "Supplier"
+          ? "Cr"
+          : isCreditorGroup
+            ? accountForm.drCr
+            : null,
+    });
+
+    const account = res.data;
+
+    if (!account?.id) {
+      toast.error("Failed to create account. Invalid response.");
+      return;
+    }
+
+    const newParty = {
+      id: account.id,
+      name: account.accountName,
+      mobile: Number(accountForm.mobile),
+      stateCode: accountForm.stateCode,
+    };
+
+    setParties((prev) => [...prev, newParty]);
+    setPartyId(account.id);
+    toast.success("Account created successfully!");
+    setAccountModalOpen(false);
+    setAccountForm(emptyAccount);
+    setAccountTouched(false);
+    setAccountErrors({});
+  } catch (error: any) {
+    console.error(error);
+    toast.error(error.response?.data?.message || "Failed to create account");
+  }
+};
   // ── Tractor handlers ──────────────────────────────────────────────────
   const updateTractorForm = (key: keyof TractorData, value: string) => {
     setTractorForm((f) => ({ ...f, [key]: value }));
@@ -3389,38 +3402,41 @@ const AccessoriesPurchaseBill: React.FC<AccessoriesPurchaseBillProps> = ({
           </div>
 
           {/* PAN Card */}
-          <div>
-            <label className="mb-1 block text-xs font-medium text-gray-700 sm:text-sm dark:text-gray-300">
-              PAN Card <span className="text-red-500">*</span>
-            </label>
-            <Input
-              placeholder="PAN Card Number"
-              value={accountForm.panCard}
-              onChange={(e) => {
-                updateAccountForm("panCard", e.target.value.toUpperCase());
-                validateField("panCard", e.target.value.toUpperCase());
-              }}
-              error={accountErrors.panCard}
-              className={`w-full ${accountTouched && !accountForm.panCard.trim() ? "border-red-500" : ""}`}
-            />
-          </div>
+         {/* PAN Card */}
+<div>
+  <label className="mb-1 block text-xs font-medium text-gray-700 sm:text-sm dark:text-gray-300">
+    PAN Card
+  </label>
+  <Input
+    placeholder="PAN Card Number (optional)"
+    value={accountForm.panCard}
+    onChange={(e) => {
+      const val = e.target.value.toUpperCase();
+      updateAccountForm("panCard", val);
+      validateField("panCard", val);
+    }}
+    error={accountErrors.panCard}
+    className="w-full"
+  />
+</div>
 
-          {/* Aadhar Card */}
-          <div>
-            <label className="mb-1 block text-xs font-medium text-gray-700 sm:text-sm dark:text-gray-300">
-              Aadhar Card No <span className="text-red-500">*</span>
-            </label>
-            <Input
-              placeholder="Aadhar Number"
-              value={accountForm.aadharCard}
-              onChange={(e) => {
-                updateAccountForm("aadharCard", e.target.value);
-                validateField("aadharCard", e.target.value);
-              }}
-              error={accountErrors.aadharCard}
-              className={`w-full ${accountTouched && !accountForm.aadharCard.trim() ? "border-red-500" : ""}`}
-            />
-          </div>
+{/* Aadhar Card */}
+<div>
+  <label className="mb-1 block text-xs font-medium text-gray-700 sm:text-sm dark:text-gray-300">
+    Aadhar Card No
+  </label>
+  <Input
+    placeholder="Aadhar Number (optional)"
+    value={accountForm.aadharCard}
+    onChange={(e) => {
+      const val = e.target.value.replace(/\D/g, "").slice(0, 12);
+      updateAccountForm("aadharCard", val);
+      validateField("aadharCard", val);
+    }}
+    error={accountErrors.aadharCard}
+    className="w-full"
+  />
+</div>
         </div>
       </SideDrawer>
     </div>

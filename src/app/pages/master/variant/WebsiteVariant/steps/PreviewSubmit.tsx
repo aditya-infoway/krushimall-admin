@@ -76,8 +76,7 @@ export function PreviewSubmit({
 
       const res = await apiHelper.get(`/website-variants/${websiteVariantId}`);
 
-      console.log("Full API Response =>", res.data);
-      console.log("Variant Data =>", res.data.data);
+    
 
       const variant = res.data?.data ?? res.data;
 

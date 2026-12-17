@@ -98,6 +98,7 @@ export function PriceLocation({
   isEdit,
   isEditMode,
   equipmentVariantId,
+   implementVariantId,
   editData,
 }: PriceLocationProps) {
   const navigate = useNavigate();
@@ -109,29 +110,30 @@ export function PriceLocation({
   const [selectedState, setSelectedState] = useState("");
 
   const editFlag = isEdit || isEditMode;
-
-  const {
-    register,
-    handleSubmit,
-    formState: { errors },
-    control,
-    reset,
-  } = useForm<EquipmentPriceLocationType>({
-    resolver: yupResolver(
-      EquipmentPriceLocationSchema,
-    ) as unknown as Resolver<EquipmentPriceLocationType>,
-    defaultValues: {},
-  });
+  const resolveId = () =>
+  implementVariantId ||
+  equipmentVariantId ||
+  (editFlag ? productData?.id || editData?.id : null) ||
+  localStorage.getItem("implementWebsiteVariantId");
+const {
+  register,
+  handleSubmit,
+  formState: { errors },
+  control,
+  reset,
+  setValue,
+} = useForm<EquipmentPriceLocationType>({
+  resolver: yupResolver(
+    EquipmentPriceLocationSchema,
+  ) as unknown as Resolver<EquipmentPriceLocationType>,
+  defaultValues: { country: "IN" } as any,
+});
 
   // ─── Edit mode: DB data se form fill ──────────────────────────────────
   useEffect(() => {
     const load = async () => {
       try {
-        const id =
-          equipmentVariantId ||
-          (editFlag ? productData?.id || editData?.id : null) ||
-          localStorage.getItem("adminEquipmentVariantId");
-
+          const id = resolveId();
         if (!id) return;
 
         const res = await apiHelper.get(`${API.base}/${id}`);
@@ -166,15 +168,12 @@ export function PriceLocation({
     };
 
     load();
-  }, [equipmentVariantId, productData, editData, editFlag, reset]);
+  }, [implementVariantId, equipmentVariantId, productData, editData, editFlag, reset]);
 
   // ─── Submit ────────────────────────────────────────────────────────────
   const onSubmit = async (data: EquipmentPriceLocationType) => {
     try {
-      const id =
-        equipmentVariantId ||
-        (editFlag ? productData?.id || editData?.id : null) ||
-        localStorage.getItem("adminEquipmentVariantId");
+         const id = resolveId();
 
       if (!id) {
         toast.warning("Please save basic information first.");
@@ -202,9 +201,9 @@ export function PriceLocation({
 
       toast.success("Price and location details saved!");
 
-      onProductSaved?.({ ...payload, id });
-      if (onComplete) onComplete(step ?? 4);
-      if (setCurrentStep) setCurrentStep((step ?? 4) + 1);
+  onProductSaved?.({ ...payload, id });
+if (onComplete) onComplete(4);
+if (setCurrentStep) setCurrentStep(5);
     } catch (error: any) {
       console.error(error);
       toast.error(
@@ -214,9 +213,9 @@ export function PriceLocation({
     }
   };
 
-  const handlePrevious = () => {
-    if (setCurrentStep) setCurrentStep((step ?? 4) - 1);
-  };
+const handlePrevious = () => {
+  if (setCurrentStep) setCurrentStep(3); // Parts & Service
+};
 
   // ─── Location options ─────────────────────────────────────────────────
   const countryOptions = Country.getAllCountries().map((c) => ({
@@ -240,7 +239,13 @@ export function PriceLocation({
       : [];
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} autoComplete="off">
+  <form
+  onSubmit={handleSubmit(onSubmit, (errs) => {
+    console.log("VALIDATION ERRORS:", errs);
+    toast.error("Please fill all required fields");
+  })}
+  autoComplete="off"
+>
       <div className="mt-6 space-y-8">
         {/* ─── Price ───────────────────────────────────────────────── */}
         <div className="border-b border-gray-500 pb-8">
@@ -340,10 +345,14 @@ export function PriceLocation({
                 displayField="label"
                 searchFields={["label"]}
                 placeholder="Search Country"
-                onChange={(selected: any) => {
-                  setCountry(selected?.value || "");
-                  setSelectedState("");
-                }}
+               onChange={(selected: any) => {
+  const code = selected?.value || "";
+  setCountry(code);
+  setValue("country" as any, code, { shouldValidate: true });
+  setSelectedState("");
+  setValue("state" as any, "");
+  setValue("district" as any, "");
+}}
               />
             </div>
 

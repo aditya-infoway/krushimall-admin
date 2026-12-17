@@ -24,11 +24,12 @@ import {
   MagnifyingGlassIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+    ArrowUpTrayIcon,
 } from "@heroicons/react/24/outline";
 import { toast } from "sonner";
 import { ConfirmModal } from "@/components/shared/ConfirmModal";
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
-
+import ImportWebsiteVariantsModal from "./WebsiteVariant/components/ImportWebsiteVariantsModal";
 // Local UI Imports
 import { Button, Checkbox } from "@/components/ui";
 import { Table, THead, TBody, Tr, Th, Td } from "@/components/ui/Table";
@@ -110,7 +111,7 @@ export default function WebsiteVariantList() {
     brandId?: string;
     modelId?: string;
   };
-
+const [showImport, setShowImport] = useState(false);
   const [categories, setCategories] = useState<FilterOption[]>([]);
   const [brands, setBrands] = useState<FilterOption[]>([]);
   const [models, setModels] = useState<FilterOption[]>([]);
@@ -451,7 +452,15 @@ export default function WebsiteVariantList() {
               <FunnelIcon className="size-4.5" />
               <span className="hidden sm:inline">Filter</span>
             </button>
-
+<button
+  type="button"
+  onClick={() => setShowImport(true)}
+  className="dark:bg-dark-800 dark:border-dark-500 dark:text-dark-200 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50"
+  title="Import"
+>
+  <ArrowUpTrayIcon className="size-4.5" />
+  <span className="hidden sm:inline">Import</span>
+</button>
             <button
               type="button"
               className="dark:bg-dark-800 dark:border-dark-500 dark:text-dark-200 inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50"
@@ -970,6 +979,15 @@ export default function WebsiteVariantList() {
           </div>
         </div>
       )}
+      <ImportWebsiteVariantsModal
+  open={showImport}
+  onClose={() => setShowImport(false)}
+  importUrl="/website-variants/import"
+  onImported={() => {
+    fetchVariants();
+    setCurrentPage(1);
+  }}
+/>
       {/* Confirmation Modal */}
       <ConfirmModal
         show={showConfirmModal}

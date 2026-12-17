@@ -96,7 +96,11 @@ interface PartsServiceProps {
   implementVariantId?: string | null;
   editData?: any;
 }
-
+const toISODate = (v?: string | null) => {
+  if (!v) return null;
+  const d = new Date(v.length === 10 ? `${v}T00:00:00` : v);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+};
 export function PartsService({
   setCurrentStep,
   step,
@@ -167,7 +171,9 @@ export function PartsService({
         other: source.attachments?.other || false,
       },
       otherAttachmentName: source.otherAttachmentName || "",
-      lastServiceDate: source.lastServiceDate || "",
+  lastServiceDate: source.lastServiceDate
+  ? String(source.lastServiceDate).slice(0, 10)
+  : "",
       majorRepair: source.majorRepair || null,
       partsReplaced: {
         gearboxRepaired: source.partsReplaced?.gearboxRepaired || null,
@@ -229,9 +235,7 @@ export function PartsService({
     : null,
 
   // ✅ ISO-8601 DateTime for Prisma
-  lastServiceDate: data.lastServiceDate
-    ? new Date(`${data.lastServiceDate}T00:00:00`).toISOString()
-    : null,
+lastServiceDate: toISODate(data.lastServiceDate),
 
   majorRepair: data.majorRepair || null,
   partsReplaced: {
@@ -258,9 +262,9 @@ export function PartsService({
 
       toast.success("Parts & service details saved successfully!");
 
-      onProductSaved?.({ ...payload, id: variantId });
-      if (onComplete) onComplete(step ?? 4);
-      if (setCurrentStep) setCurrentStep((step ?? 4) + 1);
+   onProductSaved?.({ ...payload, id: variantId });
+if (onComplete) onComplete(3);
+if (setCurrentStep) setCurrentStep(4)
     } catch (error: any) {
       console.error(error);
       toast.error(

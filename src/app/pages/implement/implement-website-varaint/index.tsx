@@ -24,7 +24,7 @@ import { PreviewSubmit } from "./steps/PreviewSubmit";
 // ⚠️ Apne backend / router ke hisaab se yahin badlo
 // ----------------------------------------------------------------------
 const API_GET_BY_ID = "equipmentVariant"; // GET `${API_GET_BY_ID}/:id`
-const LIST_PATH = "/master/variant/implement-website"; // list page ka route
+const LIST_PATH = "/implement/implement-website-varaint";
 
 export interface Step {
   key: keyof FormState["formData"];

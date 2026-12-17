@@ -665,10 +665,10 @@ const ImplementPurchaseBill: React.FC = () => {
         return !accountForm.city ? "City is required" : "";
       case "address":
         return !accountForm.address.trim() ? "Address is required" : "";
-      case "panCard":
-        return !accountForm.panCard.trim() ? "PAN Card is required" : "";
-      case "aadharCard":
-        return !accountForm.aadharCard.trim() ? "Aadhar Card is required" : "";
+      // case "panCard":
+      //   return !accountForm.panCard.trim() ? "PAN Card is required" : "";
+      // case "aadharCard":
+      //   return !accountForm.aadharCard.trim() ? "Aadhar Card is required" : "";
       default:
         return "";
     }
@@ -681,16 +681,17 @@ const ImplementPurchaseBill: React.FC = () => {
 
   const validateField = (field: keyof NewAccountData, value: string) => {
     let error = "";
+    const v = value.trim();
+
     if (field === "panCard") {
-      if (!value.trim()) error = "PAN Card is required";
-      else if (!/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/i.test(value))
+      if (v && !/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/i.test(v))
         error = "Enter a valid PAN Card number";
     }
+
     if (field === "aadharCard") {
-      if (!value.trim()) error = "Aadhar Card is required";
-      else if (!/^\d{12}$/.test(value))
-        error = "Enter a valid Aadhar Card number";
+      if (v && !/^\d{12}$/.test(v)) error = "Enter a valid Aadhar Card number";
     }
+
     setAccountErrors((prev) => ({ ...prev, [field]: error }));
   };
 
@@ -713,8 +714,6 @@ const ImplementPurchaseBill: React.FC = () => {
         "district",
         "city",
         "address",
-        "panCard",
-        "aadharCard",
         "group",
       ];
       const missing = required.filter((k) => !String(accountForm[k]).trim());
@@ -725,10 +724,18 @@ const ImplementPurchaseBill: React.FC = () => {
       }
 
       if (missing.length > 0) return;
+
       if (!/^[0-9]{10}$/.test(accountForm.mobile))
         return toast.error("Mobile must be 10 digits");
-      if (accountErrors.panCard || accountErrors.aadharCard)
-        return toast.error("Please fix PAN / Aadhar errors");
+
+      // PAN / Aadhar — optional, par agar value ho to format valid hona chahiye
+      const pan = accountForm.panCard.trim().toUpperCase();
+      if (pan && !/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/.test(pan))
+        return toast.error("Enter a valid PAN Card number");
+
+      const aadhar = accountForm.aadharCard.trim();
+      if (aadhar && !/^\d{12}$/.test(aadhar))
+        return toast.error("Enter a valid Aadhar Card number");
 
       const res = await apiHelper.post("/accounts", {
         accountName: accountForm.accountName,
@@ -741,8 +748,8 @@ const ImplementPurchaseBill: React.FC = () => {
         district: accountForm.district,
         city: accountForm.city,
         address1: accountForm.address,
-        panCard: accountForm.panCard,
-        aadharNo: accountForm.aadharCard,
+        panCard: pan || null,
+        aadharNo: aadhar || null,
         group: accountForm.group,
         openingBalance: isCreditorGroup
           ? Number(accountForm.openingBalance)
@@ -765,7 +772,7 @@ const ImplementPurchaseBill: React.FC = () => {
         id: String(account.id),
         name: account.accountName,
         mobile: Number(accountForm.mobile),
-        stateCode: accountForm.stateCode, // GST (CGST/SGST vs IGST) isi se decide hota hai
+        stateCode: accountForm.stateCode,
       };
 
       setParties((prev) => [...prev, newParty]);
@@ -2218,12 +2225,13 @@ const ImplementPurchaseBill: React.FC = () => {
           </div>
 
           {/* PAN Card */}
+          {/* PAN Card */}
           <div>
             <label className="mb-1 block text-xs font-medium text-gray-700 sm:text-sm dark:text-gray-300">
-              PAN Card <span className="text-red-500">*</span>
+              PAN Card
             </label>
             <Input
-              placeholder="PAN Card Number"
+              placeholder="PAN Card Number (optional)"
               value={accountForm.panCard}
               onChange={(e) => {
                 const v = e.target.value.toUpperCase();
@@ -2239,14 +2247,15 @@ const ImplementPurchaseBill: React.FC = () => {
           {/* Aadhar Card */}
           <div>
             <label className="mb-1 block text-xs font-medium text-gray-700 sm:text-sm dark:text-gray-300">
-              Aadhar Card No <span className="text-red-500">*</span>
+              Aadhar Card No
             </label>
             <Input
-              placeholder="Aadhar Number"
+              placeholder="Aadhar Number (optional)"
               value={accountForm.aadharCard}
               onChange={(e) => {
-                updateAccountForm("aadharCard", e.target.value);
-                validateField("aadharCard", e.target.value);
+                const v = e.target.value.replace(/\D/g, "").slice(0, 12);
+                updateAccountForm("aadharCard", v);
+                validateField("aadharCard", v);
               }}
               error={accountErrors.aadharCard}
               className="w-full"

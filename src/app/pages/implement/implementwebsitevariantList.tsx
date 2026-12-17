@@ -28,7 +28,8 @@ import { ConfirmModal } from "@/components/shared/ConfirmModal";
 import { Button, Checkbox } from "@/components/ui";
 import { Table, THead, TBody, Tr, Th, Td } from "@/components/ui/Table";
 import { Combobox } from "@/components/shared/form/Combobox";
-
+import { ArrowUpTrayIcon } from "@heroicons/react/24/outline"; // existing heroicons import me ArrowUpTrayIcon add kar do
+import ImportImplementWebsiteVariantsModal from "./implement-website-varaint/components/ImportImplementWebsiteVariantsModal"; // apna path
 // ----------------------------------------------------------------------
 // ⚠️ Apne backend ke hisaab se yahin badlo
 // ----------------------------------------------------------------------
@@ -42,13 +43,18 @@ const API = {
 
 // ─── Types ─────────────────────────────────────────────────────────────
 type ImplementWebsiteVariantType = {
-  id: number;
 
-  category?: { id: number; categoryName?: string };
-  brand?: { id: number; brandName?: string };
-  model?: { id: number; modelName?: string };
-  variant?: { id: number; variantName?: string };
 
+ id: number;
+  categoryId?: number | null;
+  brandId?: number | null;
+  modelId?: number | null;
+  variantId?: number | null;
+
+  categoryName?: string | null;
+  brandName?: string | null;
+  modelName?: string | null;
+  variantName?: string | null;
   implementType?: string;
   displayName?: string;
   productCode?: string;
@@ -84,7 +90,7 @@ export default function ImplementWebsiteVariantList() {
 
   const [variants, setVariants] = useState<ImplementWebsiteVariantType[]>([]);
   const [loading, setLoading] = useState(false);
-
+const [showImport, setShowImport] = useState(false);
   // Pagination
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
@@ -261,32 +267,32 @@ export default function ImplementWebsiteVariantList() {
   const filteredData = variants.filter((item) => {
     const q = search.toLowerCase();
 
-    const matchesSearch =
-      item.category?.categoryName?.toLowerCase().includes(q) ||
-      item.brand?.brandName?.toLowerCase().includes(q) ||
-      item.model?.modelName?.toLowerCase().includes(q) ||
-      item.variant?.variantName?.toLowerCase().includes(q) ||
-      item.displayName?.toLowerCase().includes(q) ||
-      item.productCode?.toLowerCase().includes(q) ||
-      item.skuCode?.toLowerCase().includes(q) ||
-      item.variantCode?.toLowerCase().includes(q) ||
-      item.implementType?.toLowerCase().includes(q);
+ const matchesSearch =
+  item.categoryName?.toLowerCase().includes(q) ||
+  item.brandName?.toLowerCase().includes(q) ||
+  item.modelName?.toLowerCase().includes(q) ||
+  item.variantName?.toLowerCase().includes(q) ||
+  item.displayName?.toLowerCase().includes(q) ||
+  item.productCode?.toLowerCase().includes(q) ||
+  item.skuCode?.toLowerCase().includes(q) ||
+  item.variantCode?.toLowerCase().includes(q) ||
+  item.implementType?.toLowerCase().includes(q);
 
-    const matchesCategory =
-      selectedCategoryFilter === "All" ||
-      String(item.category?.id) === selectedCategoryFilter;
+const matchesCategory =
+  selectedCategoryFilter === "All" ||
+  String(item.categoryId) === selectedCategoryFilter;
 
-    const matchesBrand =
-      selectedBrandFilter === "All" ||
-      String(item.brand?.id) === selectedBrandFilter;
+const matchesBrand =
+  selectedBrandFilter === "All" ||
+  String(item.brandId) === selectedBrandFilter;
 
-    const matchesModel =
-      selectedModelFilter === "All" ||
-      String(item.model?.id) === selectedModelFilter;
+const matchesModel =
+  selectedModelFilter === "All" ||
+  String(item.modelId) === selectedModelFilter;
 
-    const matchesVariant =
-      selectedVariantFilter === "All" ||
-      String(item.variant?.id) === selectedVariantFilter;
+const matchesVariant =
+  selectedVariantFilter === "All" ||
+  String(item.variantId) === selectedVariantFilter;
 
     const matchesStatus =
       selectedStatusFilter === "All" ||
@@ -454,7 +460,15 @@ export default function ImplementWebsiteVariantList() {
               <FunnelIcon className="size-4.5" />
               <span className="hidden sm:inline">Filter</span>
             </button>
-
+<button
+  type="button"
+  onClick={() => setShowImport(true)}
+  className="dark:bg-dark-800 dark:border-dark-500 dark:text-dark-200 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50"
+  title="Import"
+>
+  <ArrowUpTrayIcon className="size-4.5" />
+  <span className="hidden sm:inline">Import</span>
+</button>
             <button
               type="button"
               className="dark:bg-dark-800 dark:border-dark-500 dark:text-dark-200 inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50"
@@ -710,16 +724,16 @@ export default function ImplementWebsiteVariantList() {
                         {indexOfFirstItem + index + 1}
                       </Td>
                       <Td className="dark:text-dark-200 py-4 text-gray-600">
-                        {item.category?.categoryName || "-"}
+                        {item.categoryName || "-"}
                       </Td>
                       <Td className="dark:text-dark-200 py-4 text-gray-600">
-                        {item.brand?.brandName || "-"}
+                        {item.brandName || "-"}
                       </Td>
                       <Td className="dark:text-dark-200 py-4 text-gray-600">
-                        {item.model?.modelName || "-"}
+                        {item.modelName || "-"}
                       </Td>
                       <Td className="dark:text-dark-200 py-4 text-gray-600">
-                        {item.variant?.variantName || "-"}
+                        {item.variantName || "-"}
                       </Td>
                       <Td className="dark:text-dark-200 py-4 text-gray-600">
                         {item.implementType || "-"}
@@ -997,7 +1011,14 @@ export default function ImplementWebsiteVariantList() {
           </div>
         </div>
       )}
-
+<ImportImplementWebsiteVariantsModal
+  open={showImport}
+  onClose={() => setShowImport(false)}
+  onImported={() => {
+    fetchVariants();
+    setCurrentPage(1);
+  }}
+/>
       {/* Confirm Modal */}
       <ConfirmModal
         show={showConfirmModal}

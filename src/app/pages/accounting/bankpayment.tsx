@@ -135,7 +135,29 @@ const entriesOptions = [
   { id: 50, name: "50" },
   { id: 100, name: "100" },
 ];
-
+// NOTE: endpoints apne backend ke actual routes se match kar lena
+const PURCHASE_TYPES = [
+  {
+    value: "tractor",
+    label: "Tractor Purchase",
+    endpoint: "/purchases/pending",
+  },
+  {
+    value: "accessories",
+    label: "Accessories Purchase",
+    endpoint: "/accessories-purchase/pending",
+  },
+  {
+    value: "sparepart",
+    label: "Sparepart Purchase",
+    endpoint: "/sparepart-purchase/pending",
+  },
+  {
+    value: "implement",
+    label: "Implement Purchase",
+    endpoint: "/implement-purchase/pending",
+  },
+];
 export default function BankPayment() {
   const [rows, setRows] = useState<BankPayment[]>([]);
   const [showDrawer, setShowDrawer] = useState(false);
@@ -147,7 +169,7 @@ export default function BankPayment() {
   const [form, setForm] = useState({ ...initialForm });
   const [showFilterBar, setShowFilterBar] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-
+  const [purchaseType, setPurchaseType] = useState<any>(null);
   // Filter states
   const [filterType, setFilterType] = useState("All");
   const [filterDateFrom, setFilterDateFrom] = useState<any>(null);
@@ -213,9 +235,9 @@ export default function BankPayment() {
     ),
   ];
   const financialYearId = Number(localStorage.getItem("financialYearId"));
-  const getPurchaseBills = async () => {
+  const getPurchaseBills = async (endpoint: string) => {
     try {
-      const res = await apiHelper.get("/purchases/pending");
+      const res = await apiHelper.get(endpoint);
 
       setPurchaseBills(
         res.data.map((p: any) => ({
@@ -230,6 +252,7 @@ export default function BankPayment() {
       );
     } catch (err) {
       console.log(err);
+      setPurchaseBills([]);
     }
   };
 
@@ -317,7 +340,6 @@ export default function BankPayment() {
   };
   useEffect(() => {
     getAccounts();
-    getPurchaseBills();
 
     getBankPayments();
   }, []);
@@ -398,7 +420,10 @@ export default function BankPayment() {
 
   const handleAdd = async () => {
     setEditId(null);
-
+    setPurchaseType(null);
+    setPurchaseBill(null);
+    setPurchaseBills([]);
+    setErrors({});
     await getVoucherNo();
 
     setForm((prev) => ({
@@ -411,42 +436,42 @@ export default function BankPayment() {
     setShowDrawer(true);
   };
 
-  const handleEdit = (item: BankPayment) => {
-    setEditId(item.id);
-    setForm({
-      type: item.type,
-      bankAccount:
-        bankAccounts.find(
-          (a: any) => Number(a.value) === Number(item.bankAccount),
-        ) || null,
+  // const handleEdit = (item: BankPayment) => {
+  //   setEditId(item.id);
+  //   setForm({
+  //     type: item.type,
+  //     bankAccount:
+  //       bankAccounts.find(
+  //         (a: any) => Number(a.value) === Number(item.bankAccount),
+  //       ) || null,
 
-      oppAccount:
-        oppAccounts.find(
-          (a: any) => Number(a.value) === Number(item.oppAccount),
-        ) || null,
-      voucherNo: item.voucherNo,
-      date: item.date ? [new Date(item.date)] : [],
+  //     oppAccount:
+  //       oppAccounts.find(
+  //         (a: any) => Number(a.value) === Number(item.oppAccount),
+  //       ) || null,
+  //     voucherNo: item.voucherNo,
+  //     date: item.date ? [new Date(item.date)] : [],
 
-      amount: String(item.amount),
-      paymentMode:
-        PAYMENT_MODES.find((a) => a.id === item.paymentMode) ||
-        PAYMENT_MODES.find((m) => m.id === "UPI") ||
-        null,
-      chequeNo: item.chequeNo || "",
-      chequeDate: item.chequeDate || null,
-      chequeClearDate: item.chequeClearDate || null,
-      narration: item.narration,
-      createdType: item.createdType,
-      createdBy: item.createdBy,
-      leadNo: item.leadNo || "",
-    });
-    setErrors({});
-    setShowDrawer(true);
-  };
+  //     amount: String(item.amount),
+  //     paymentMode:
+  //       PAYMENT_MODES.find((a) => a.id === item.paymentMode) ||
+  //       PAYMENT_MODES.find((m) => m.id === "UPI") ||
+  //       null,
+  //     chequeNo: item.chequeNo || "",
+  //     chequeDate: item.chequeDate || null,
+  //     chequeClearDate: item.chequeClearDate || null,
+  //     narration: item.narration,
+  //     createdType: item.createdType,
+  //     createdBy: item.createdBy,
+  //     leadNo: item.leadNo || "",
+  //   });
+  //   setErrors({});
+  //   setShowDrawer(true);
+  // };
 
-  const handleDelete = (id: number) => {
-    setRows(rows.filter((row) => row.id !== id));
-  };
+  // const handleDelete = (id: number) => {
+  //   setRows(rows.filter((row) => row.id !== id));
+  // };
 
   const handleBulkDelete = () => {
     setRows(rows.filter((row) => !selectedIds.includes(row.id)));
@@ -472,6 +497,7 @@ export default function BankPayment() {
         chequeDate: form.chequeDate,
         clearDate: form.chequeClearDate,
         narration: form.narration,
+        purchaseType: form.type === "Purchase" ? purchaseType?.value : null,
         purchaseId: form.type === "Purchase" ? purchaseBill?.value : null,
         leadId: null,
       };
@@ -487,6 +513,9 @@ export default function BankPayment() {
       await getBankPayments();
       await getVoucherNo();
       setShowDrawer(false);
+      setPurchaseType(null);
+      setPurchaseBill(null);
+      setPurchaseBills([]);
     } catch (error: any) {
       console.log(error);
       toast.error(
@@ -1094,92 +1123,141 @@ export default function BankPayment() {
               <div className="grow space-y-5 overflow-y-auto p-5">
                 {/* Radio Buttons */}
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex flex-wrap items-center gap-4 sm:gap-6">
-                    <Radio
-                      label="Manual"
-                      name="type"
-                      checked={form.type === "Manual"}
-                      onChange={() => {
-                        setForm({ ...form, type: "Manual", leadNo: "" });
-                        if (errors.leadNo) setErrors({ ...errors, leadNo: "" });
-                      }}
-                    />
-                    <Radio
-                      label="Purchase"
-                      name="type"
-                      checked={form.type === "Purchase"}
-                      onChange={() => {
-                        setForm({ ...form, type: "Purchase", leadNo: "" });
-                        if (errors.leadNo) setErrors({ ...errors, leadNo: "" });
-                      }}
-                    />
-                    <Radio
-                      label="Lead Cancel"
-                      name="type"
-                      checked={form.type === "Lead Cancel"}
-                      onChange={() => setForm({ ...form, type: "Lead Cancel" })}
-                    />
-                  </div>
-                  {form.type === "Purchase" && (
-                    <div className="w-full sm:max-w-md">
-                      <Combobox
-                        data={purchaseBillOptions}
-                        displayField="label"
-                        value={purchaseBill}
-                        placeholder="Search Purchase Bill No..."
-                        searchFields={["label", "party"]}
-                        error={errors.purchaseBill}
-                        columns={[
-                          {
-                            header: "Bill No",
-                            field: "label",
-                            width: "2fr",
-                          },
-                          {
-                            header: "Party",
-                            field: "party",
-                            width: "3fr",
-                          },
-                        ]}
-                        onChange={(value: any) => {
-                          setPurchaseBill(value);
-
-                          const purchase = purchaseBills.find(
-                            (p) => p.value === value?.value,
-                          );
-
-                          if (!purchase) return;
-
-                          const account = oppAccounts.find(
-                            (a) => a.value === purchase.accountId,
-                          );
-
-                          setForm((prev) => ({
-                            ...prev,
-                            oppAccount: account || null,
-                            amount: String(purchase.pendingAmount),
-                          }));
-                        }}
-                      />
-                    </div>
-                  )}
-                  {form.type === "Lead Cancel" && (
-                    <div className="w-full sm:max-w-sm">
-                      <Combobox
-                        data={leadOptions}
-                        displayField="label"
-                        value={form.leadNo}
-                        onChange={(value: any) => {
-                          setForm({ ...form, leadNo: value });
+                  <div className="flex flex-col gap-4">
+             
+                    <div className="flex flex-wrap items-center gap-4 sm:gap-6">
+                      <Radio
+                        label="Manual"
+                        name="type"
+                        checked={form.type === "Manual"}
+                        onChange={() => {
+                          setForm({ ...form, type: "Manual", leadNo: "" });
+                          setPurchaseType(null);
+                          setPurchaseBill(null);
+                          setPurchaseBills([]);
                           if (errors.leadNo)
                             setErrors({ ...errors, leadNo: "" });
                         }}
-                        placeholder="Search or select lead..."
-                        searchFields={["label"]}
-                        error={errors.leadNo}
+                      />
+                      <Radio
+                        label="Purchase"
+                        name="type"
+                        checked={form.type === "Purchase"}
+                        onChange={() => {
+                          setForm({ ...form, type: "Purchase", leadNo: "" });
+                          if (errors.leadNo)
+                            setErrors({ ...errors, leadNo: "" });
+                        }}
+                      />
+                      <Radio
+                        label="Lead Cancel"
+                        name="type"
+                        checked={form.type === "Lead Cancel"}
+                        onChange={() => {
+                          setForm({ ...form, type: "Lead Cancel" });
+                          setPurchaseType(null);
+                          setPurchaseBill(null);
+                          setPurchaseBills([]);
+                        }}
                       />
                     </div>
-                  )}
+                    
+
+                    {form.type === "Purchase" && (
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div>
+                          <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                            Purchase Type{" "}
+                            <span className="text-red-500">*</span>
+                          </label>
+                          <Combobox
+                            data={PURCHASE_TYPES}
+                            displayField="label"
+                            value={purchaseType}
+                            placeholder="Select Purchase Type"
+                            searchFields={["label"]}
+                            error={errors.purchaseType}
+                            onChange={(value: any) => {
+                              setPurchaseType(value);
+                              setPurchaseBill(null);
+                              setPurchaseBills([]);
+                              setForm((prev) => ({
+                                ...prev,
+                                oppAccount: null,
+                                amount: "",
+                              }));
+                              if (errors.purchaseType)
+                                setErrors({ ...errors, purchaseType: "" });
+                              if (value?.endpoint)
+                                getPurchaseBills(value.endpoint);
+                            }}
+                          />
+                        </div>
+
+                        <div>
+                          <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                            Purchase Bill No{" "}
+                            <span className="text-red-500">*</span>
+                          </label>
+                          <Combobox
+                            data={purchaseBillOptions}
+                            displayField="label"
+                            value={purchaseBill}
+                            placeholder="Search Purchase Bill No..."
+                            error={errors.purchaseBill}
+                            disabled={!purchaseType}
+                            searchFields={["label", "party"]}
+                            columns={[
+                              {
+                                header: "Bill No",
+                                field: "label",
+                                width: "2fr",
+                              },
+                              { header: "Party", field: "party", width: "3fr" },
+                            ]}
+                            onChange={(value: any) => {
+                              setPurchaseBill(value);
+                              const purchase = purchaseBills.find(
+                                (p) => p.value === value?.value,
+                              );
+                              if (!purchase) return;
+                              const account = oppAccounts.find(
+                                (a) => a.value === purchase.accountId,
+                              );
+                              setForm((prev) => ({
+                                ...prev,
+                                oppAccount: account || null,
+                                amount: String(purchase.pendingAmount),
+                              }));
+                            }}
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {form.type === "Lead Cancel" && (
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div>
+                          <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                            Lead <span className="text-red-500">*</span>
+                          </label>
+                          <Combobox
+                            data={leadOptions}
+                            displayField="label"
+                            value={form.leadNo}
+                            onChange={(value: any) => {
+                              setForm({ ...form, leadNo: value });
+                              if (errors.leadNo)
+                                setErrors({ ...errors, leadNo: "" });
+                            }}
+                            placeholder="Search or select lead..."
+                            searchFields={["label"]}
+                            error={errors.leadNo}
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
                 {/* Bank Account with Combobox */}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
