@@ -450,12 +450,14 @@ type Props = {
   open: boolean;
   onClose: () => void;
   onImported?: () => void;
+    importUrl?: string; 
 };
 
 export default function ImportWebsiteVariantsModal({
   open,
   onClose,
   onImported,
+    importUrl = "/website-variants/import",
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState("");
@@ -481,9 +483,7 @@ export default function ImportWebsiteVariantsModal({
     try {
       let master: MasterRow[] = [];
       try {
-       const res: any = await apiHelper.get(
-  "/website-variants/import-options",
-);
+    const res: any = await apiHelper.get(`${importUrl}-options`);
         const body = res?.data;
         const opt = body?.data ?? body;
         master = buildMaster(opt);
@@ -562,7 +562,7 @@ export default function ImportWebsiteVariantsModal({
 
       for (let start = 0; start < rows.length; start += CHUNK) {
         const chunk = rows.slice(start, start + CHUNK);
-       const res: any = await apiHelper.post("/website-variants/import", {
+const res: any = await apiHelper.post(importUrl, {
   rows: chunk,
 });
         const body = res?.data;

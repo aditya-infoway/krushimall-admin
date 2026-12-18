@@ -20,7 +20,10 @@ export const ImplementBasicInformationSchema = Yup.object().shape({
   brandId: Yup.string().trim().required("Brand is required"),
   modelId: Yup.string().trim().required("Model is required"),
   variantId: Yup.string().nullable(),
-
+categoryName: Yup.string().nullable(),
+brandName: Yup.string().nullable(),
+modelName: Yup.string().nullable(),
+variantName: Yup.string().nullable(),
   // Equipment details
   displayName: Yup.string()
     .trim()
@@ -320,12 +323,18 @@ export const ImplementPreviewSubmitSchema = Yup.object().shape({
 type YesNo = "yes" | "no";
 
 export type ImplementBasicInformationType = {
-  categoryId?: number | string;
+  // Master data
+  categoryId: string;
   implementType: string;
-  brandId?: number | string;
-  modelId?: number | string;
-  variantId?: number | string | null;
-
+  brandId: string;
+  modelId: string;
+  variantId?: string | null;
+// In ImplementBasicInformationType
+categoryName?: string;
+brandName?: string;
+modelName?: string;
+variantName?: string;
+  // Equipment details
   displayName: string;
   manufacturingYear: string;
   purchaseYear?: string | null;
@@ -334,6 +343,7 @@ export type ImplementBasicInformationType = {
   productCode?: string | null;
   color?: string | null;
 
+  // Key Highlights
   highlights: {
     highlight1?: string;
     highlight2?: string;
@@ -342,57 +352,61 @@ export type ImplementBasicInformationType = {
     highlight5?: string;
   };
 
+  // Location
   country: string;
   state: string;
   district: string;
   taluka?: string | null;
   village?: string | null;
 
+  // Seller details
   sellerType: "farmer" | "dealer" | "individual";
   ownerType: "first_owner" | "second_owner" | "third_owner";
   ownershipProofAvailable?: boolean | null;
   usage: "farming" | "commercial" | "rent";
 };
-
 export type ImplementSpecificationsType = {
-  implementType: string;
-  powerSource: string;
-  powerRequirement?: string | null;
-  requiredTractorHp?: number | null;
+  // Ye 2 provider me nahi hain, isliye optional (Basic Information me already hain)
+  implementType?: string;
+  powerSource?: string;
 
-  workingWidth?: string | null;
-  workingCapacity?: string | null;
-  workingSpeed?: string | null;
-  workingDepth?: string | null;
-  weight?: number | null;
+  powerRequirement: string;
+  requiredTractorHp: number | null;
 
-  length?: number | null;
-  width?: number | null;
-  height?: number | null;
+  workingWidth: string;
+  workingCapacity: string;
+  workingSpeed: string;
+  workingDepth: string;
+  weight: number | null;
 
-  productionCapacity?: string | null;
-  fuelConsumption?: string | null;
-  rpm?: number | null;
-  numberOfBladesTinesRotors?: number | null;
-  numberOfRows?: number | null;
-  tankCapacity?: number | null;
+  length: number | null;
+  width: number | null;
+  height: number | null;
+
+  productionCapacity: string;
+  fuelConsumption: string;
+  rpm: number | null;
+  numberOfBladesTinesRotors: number | null;
+  numberOfRows: number | null;
+  tankCapacity: number | null;
 
   // Thresher
-  threshingCapacity?: string | null;
-  cropType?: string | null;
-  drumSize?: string | null;
-  fanType?: string | null;
-  cleaningSystem?: string | null;
+  threshingCapacity: string;
+  cropType: string;
+  drumSize: string;
+  fanType: string;
+  cleaningSystem: string;
 
   // Rotavator
-  rotorRpm?: number | null;
+  rotorRpm: number | null;
 
   // Sprayer
-  sprayWidth?: string | null;
-  pumpType?: string | null;
-  nozzleCount?: number | null;
-  pressure?: string | null;
+  sprayWidth: string;
+  pumpType: string;
+  nozzleCount: number | null;
+  pressure: string;
 };
+
 
 export type ImplementConditionType = {
   overallCondition: "excellent" | "very_good" | "good" | "average" | "needs_repair";
@@ -454,8 +468,8 @@ export type ImplementPartsServiceType = {
 
 export type EquipmentPriceLocationType = {
   expectedPrice: number | null;
-  negotiable?: string;
-  exchangeAvailable?: string;
+  negotiable?: string | null;
+  exchangeAvailable?: string | null;
   financeAvailable: string;
 
   country: string;

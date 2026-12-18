@@ -5,14 +5,15 @@ import {
   ChevronDown,
   X,
   Plus,
-  Download,
+  // Download,
   Trash2,
-  Edit,
-  ChevronsUpDown,
+  // Edit,
+  // ChevronsUpDown,
   ChevronLeft,
   ChevronRight,
   Check,
-  RefreshCw,
+  // RefreshCw,
+    Eye,  
 } from "lucide-react";
 import {
   Dialog,
@@ -32,6 +33,7 @@ import { Input, Radio, Textarea, Checkbox } from "@/components/ui";
 import apiHelper from "@/utils/apiHelper";
 import { RiFileExcel2Fill, RiFilePdfFill } from "react-icons/ri";
 import { toast } from "sonner";
+import { PaymentProofDropzone } from "@/components/shared/form/PaymentProofDropzone";
 // ── Types ──────────────────────────────────────────────────────────────────────
 type ContraType = "Cash Deposit" | "Cash Withdrawal" | "Bank Transfer";
 import { Listbox } from "@/components/shared/form/StyledListbox";
@@ -46,6 +48,7 @@ interface ContraEntry {
   narration: string;
   createdType: string;
   createdBy: string;
+   paymentProof: item.paymentProof, 
 }
 
 // ── Static options ─────────────────────────────────────────────────────────────
@@ -89,7 +92,7 @@ export default function Contra() {
   const [amount, setAmount] = useState("");
   const [narration, setNarration] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
-
+  const [paymentProof, setPaymentProof] = useState<File | null>(null);
   const [showFilterBar, setShowFilterBar] = useState(false);
   const [loading, setLoading] = useState(false);
   // Filter states
@@ -166,6 +169,7 @@ export default function Contra() {
         narration: item.narration,
         createdType: item.createdType,
         createdBy: item.createdBy,
+          paymentProof: item.paymentProof, 
       }));
 
       setEntries(data);
@@ -200,6 +204,7 @@ export default function Contra() {
     setOppAccount(null);
     setAmount("");
     setNarration("");
+     setPaymentProof(null);  
     setErrors({});
     getVoucher();
     setShowModal(true);
@@ -260,17 +265,26 @@ export default function Contra() {
       toast.error("Company or financial year is not selected");
       return;
     }
-    try {
-      await apiHelper.post("/contra", {
-        companyId,
-        financialYearId,
-        date,
-        type,
-        cashBankAccountId: cashBankAccount.id,
-        oppAccountId: oppAccount.id,
-        amount: Number(amount),
-        narration,
-      });
+       try {
+      const formData = new FormData();
+
+      // DatePicker kabhi array deta hai, kabhi Date
+      const dateValue = Array.isArray(date) ? date[0] : date;
+
+      formData.append("companyId", String(companyId));
+      formData.append("financialYearId", String(financialYearId));
+      formData.append("date", new Date(dateValue).toISOString());
+      formData.append("type", type);
+      formData.append("cashBankAccountId", String(cashBankAccount.id));
+      formData.append("oppAccountId", String(oppAccount.id));
+      formData.append("amount", String(Number(amount)));
+      formData.append("narration", narration || "");
+
+      if (paymentProof) {
+        formData.append("paymentProof", paymentProof);
+      }
+
+      await apiHelper.post("/contra", formData);
 
       toast.success("Contra entry added successfully!");
       await fetchContras();
@@ -281,6 +295,7 @@ export default function Contra() {
       setAmount("");
       setNarration("");
       setDate(null);
+      setPaymentProof(null);   // 👈 add
     } catch (error: any) {
       console.log(error);
       toast.error(
@@ -375,6 +390,13 @@ export default function Contra() {
     } catch (err) {
       console.log(err);
     }
+  };
+    const FILE_BASE_URL = String(
+    import.meta.env.VITE_API_URL || "http://localhost:5001",
+  ).replace(/\/api\/?$/, "");
+
+  const handleViewProof = (proofPath: string) => {
+    window.open(`${FILE_BASE_URL}${proofPath}`, "_blank", "noopener,noreferrer");
   };
   return (
     <div className="relative min-h-screen space-y-6 p-4 pb-28 text-gray-900 md:p-6 dark:text-gray-100">
@@ -525,9 +547,9 @@ export default function Contra() {
                 <th className="px-3 py-3.5 text-xs font-semibold tracking-wider whitespace-nowrap text-gray-500 uppercase dark:text-gray-400">
                   Created By
                 </th>
-                {/* <th className="w-16 px-3 py-3.5 text-center text-xs font-semibold tracking-wider whitespace-nowrap text-gray-500 uppercase dark:text-gray-400">
+                <th className="w-16 px-3 py-3.5 text-center text-xs font-semibold tracking-wider whitespace-nowrap text-gray-500 uppercase dark:text-gray-400">
                   Actions
-                </th> */}
+                </th>
               </tr>
             </thead>
 
@@ -589,62 +611,21 @@ export default function Contra() {
                     <td className="px-3 py-3 text-sm whitespace-nowrap text-gray-500 dark:text-gray-400">
                       {item.createdBy}
                     </td>
-                    {/* <td className="px-3 py-3 text-center whitespace-nowrap">
-                      <Menu
-                        as="div"
-                        className="relative inline-block text-left"
+                                       <td className="px-3 py-3 text-center whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => handleViewProof(item.paymentProof!)}
+                        disabled={!item.paymentProof}
+                        title={
+                          item.paymentProof
+                            ? "View payment proof"
+                            : "No proof uploaded"
+                        }
+                        className="dark:hover:bg-dark-600 inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-100 hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-gray-500"
                       >
-                        <MenuButton className="dark:hover:bg-dark-600 dark:text-dark-200 inline-flex size-8 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-100">
-                          <ChevronsUpDown className="size-4" />
-                        </MenuButton>
-                        <Transition
-                          as={Fragment}
-                          enter="transition ease-out duration-100"
-                          enterFrom="transform opacity-0 scale-95"
-                          enterTo="transform opacity-100 scale-100"
-                          leave="transition ease-in duration-75"
-                          leaveFrom="transform opacity-100 scale-100"
-                          leaveTo="transform opacity-0 scale-95"
-                        >
-                          <MenuItems
-                            anchor="bottom end"
-                            className="dark:bg-dark-800 dark:ring-dark-500 dark:border-dark-500 z-[100] w-36 rounded-lg border border-gray-100 bg-white p-1 shadow-lg ring-1 ring-black/5 [--anchor-gap:4px] focus:outline-none"
-                          >
-                            <MenuItem>
-                              {({ active }) => (
-                                <button
-                                  type="button"
-                                  className={`${
-                                    active
-                                      ? "dark:bg-dark-600 bg-gray-50 text-blue-600 dark:text-white"
-                                      : "dark:text-dark-200 text-gray-700"
-                                  } flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium`}
-                                >
-                                  <Edit className="size-4" />
-                                  Edit
-                                </button>
-                              )}
-                            </MenuItem>
-                            <MenuItem>
-                              {({ active }) => (
-                                <button
-                                  type="button"
-                                  onClick={() => handleDelete(item.id)}
-                                  className={`${
-                                    active
-                                      ? "bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-400"
-                                      : "dark:text-dark-200 text-gray-700"
-                                  } flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium`}
-                                >
-                                  <Trash2 className="size-4" />
-                                  Delete
-                                </button>
-                              )}
-                            </MenuItem>
-                          </MenuItems>
-                        </Transition>
-                      </Menu>
-                    </td> */}
+                        <Eye className="size-4" />
+                      </button>
+                    </td>
                   </tr>
                 );
               })}
@@ -869,7 +850,7 @@ export default function Contra() {
                     <p className="mt-1 text-sm text-red-500">{errors.type}</p>
                   )}
                 </div>
-
+  <div className="border-t border-dashed border-blue-300 dark:border-blue-700" />
                 {/* Row 1: Cash/Bank Account | Voucher No. | Date */}
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                   <div>
@@ -929,7 +910,7 @@ export default function Contra() {
                     )}
                   </div>
                 </div>
-
+  <div className="border-t border-dashed border-blue-300 dark:border-blue-700" />
                 {/* Row 2: Opp. Account | Amount */}
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div>
@@ -993,6 +974,13 @@ export default function Contra() {
                     className=""
                   />
                 </div>
+
+                  <div className="border-t border-dashed border-blue-300 dark:border-blue-700" />
+                                  {/* Payment Proof (Image / PDF) */}
+                <PaymentProofDropzone
+                  file={paymentProof}
+                  onChange={setPaymentProof}
+                />
               </div>
 
               {/* Footer Buttons */}

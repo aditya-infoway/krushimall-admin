@@ -507,17 +507,17 @@ if (setCurrentStep) setCurrentStep(4)
         </div>
       </div>
 
-      <div className="mt-8 flex justify-end space-x-3">
+      <div className="mt-8 flex justify-between space-x-3">
         <Button
           type="button"
           className="min-w-28"
-          onClick={() => setCurrentStep?.((step ?? 4) - 1)}
+          onClick={() => setCurrentStep?.(2)}
         >
           Previous
         </Button>
-        <Button type="button" className="min-w-28" onClick={() => navigate(-1)}>
+        {/* <Button type="button" className="min-w-28" onClick={() => navigate(-1)}>
           Cancel
-        </Button>
+        </Button> */}
         <Button
           type="submit"
           className="min-w-28"

@@ -4,7 +4,7 @@ import {
   ImplementSpecificationsType,
   ImplementConditionType,
   ImplementPartsServiceType,
-  ImplementPriceLocationType,
+  EquipmentPriceLocationType,
   ImplementMediaDocumentType,
   ImplementPreviewSubmitType,
 } from "./schema";
@@ -29,7 +29,7 @@ export interface FormState {
     Specifications: ImplementSpecificationsType;
     Condition: ImplementConditionType;
     PartsService: ImplementPartsServiceType;
-    PriceLocation: ImplementPriceLocationType;
+    PriceLocation: EquipmentPriceLocationType;
     MediaDocument: ImplementMediaDocumentType;
     PreviewSubmit: ImplementPreviewSubmitType;
   };

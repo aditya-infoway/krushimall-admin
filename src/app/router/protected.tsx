@@ -1033,6 +1033,14 @@ const protectedRoutes: RouteObject = {
                 ).default,
               }),
             },
+             {
+              path: "voucher-reference",
+              lazy: async () => ({
+                Component: (
+                  await import("@/app/pages/settings/sections/VoucherReference")
+                ).default,
+              }),
+            },
           ],
         },
       ],

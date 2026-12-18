@@ -7,8 +7,7 @@ import {
   Plus,
   Printer,
   Trash2,
-  Edit,
-  ChevronsUpDown,
+  Eye, 
   ChevronLeft,
   ChevronRight,
   Check,
@@ -30,6 +29,7 @@ import { toast } from "sonner";
 import { Input, Radio, Textarea, Checkbox } from "@/components/ui";
 import { RiFileExcel2Fill, RiFilePdfFill } from "react-icons/ri";
 import apiHelper from "@/utils/apiHelper";
+import { PaymentProofDropzone } from "@/components/shared/form/PaymentProofDropzone";
 type EntryType =
   | "Manual"
   | "Lead Cancel"
@@ -55,6 +55,7 @@ interface BankReceipt {
   createdBy: string;
   leadNo?: string;
   jobCardNo?: string;
+   paymentProof?: string | null;
 }
 
 const PAYMENT_TYPES = [
@@ -164,7 +165,7 @@ export default function BankReceipt() {
   const [form, setForm] = useState({ ...initialForm });
   const [showFilterBar, setShowFilterBar] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-
+  const [paymentProof, setPaymentProof] = useState<File | null>(null);
   const [implementLeadOptions, setImplementLeadOptions] = useState<any[]>([]);
   // Type filter options — dynamically built from actual rows data
   const typeFilterOptions = [
@@ -439,6 +440,7 @@ export default function BankReceipt() {
           createdType: item.createdType,
           createdBy: item.createdBy,
           leadNo: item.lead,
+               paymentProof: item.paymentProof, 
         })),
       );
     } catch (err) {
@@ -469,7 +471,7 @@ export default function BankReceipt() {
   const handleAdd = async () => {
     setEditId(null);
     setErrors({});
-
+      setPaymentProof(null);
     setForm({
       ...initialForm,
 
@@ -481,36 +483,36 @@ export default function BankReceipt() {
     setShowDrawer(true);
   };
 
-  const handleEdit = (item: BankReceipt) => {
-    setEditId(item.id);
-    setForm({
-      type: item.type,
-      bankAccount:
-        BANK_ACCOUNTS.find((a) => a.value === item.bankAccount) || null,
-      voucherNo: item.voucherNo,
-      date: item.date,
-      oppAccount: OPP_ACCOUNTS.find((a) => a.value === item.oppAccount) || null,
-      amount: String(item.amount),
-      paymentType:
-        PAYMENT_TYPES.find((a) => a.id === item.paymentType) ||
-        PAYMENT_TYPES.find((m) => m.id === "UPI") ||
-        null,
-      chequeNo: item.chequeNo || "",
-      chequeDate: item.chequeDate || null,
-      chequeClearDate: item.chequeClearDate || null,
-      narration: item.narration,
-      createdType: item.createdType,
-      createdBy: item.createdBy,
-      leadNo: item.leadNo || "",
-      jobCardNo: item.jobCardNo || "",
-    });
-    setErrors({});
-    setShowDrawer(true);
-  };
+  // const handleEdit = (item: BankReceipt) => {
+  //   setEditId(item.id);
+  //   setForm({
+  //     type: item.type,
+  //     bankAccount:
+  //       BANK_ACCOUNTS.find((a) => a.value === item.bankAccount) || null,
+  //     voucherNo: item.voucherNo,
+  //     date: item.date,
+  //     oppAccount: OPP_ACCOUNTS.find((a) => a.value === item.oppAccount) || null,
+  //     amount: String(item.amount),
+  //     paymentType:
+  //       PAYMENT_TYPES.find((a) => a.id === item.paymentType) ||
+  //       PAYMENT_TYPES.find((m) => m.id === "UPI") ||
+  //       null,
+  //     chequeNo: item.chequeNo || "",
+  //     chequeDate: item.chequeDate || null,
+  //     chequeClearDate: item.chequeClearDate || null,
+  //     narration: item.narration,
+  //     createdType: item.createdType,
+  //     createdBy: item.createdBy,
+  //     leadNo: item.leadNo || "",
+  //     jobCardNo: item.jobCardNo || "",
+  //   });
+  //   setErrors({});
+  //   setShowDrawer(true);
+  // };
 
-  const handleDelete = (id: number) => {
-    setRows(rows.filter((row) => row.id !== id));
-  };
+  // const handleDelete = (id: number) => {
+  //   setRows(rows.filter((row) => row.id !== id));
+  // };
 
   const handleBulkDelete = () => {
     setRows(rows.filter((row) => !selectedIds.includes(row.id)));
@@ -523,40 +525,57 @@ export default function BankReceipt() {
       toast.error("Company or financial year is not selected");
       return;
     }
-    try {
-      const payload = {
-        companyId,
-        financialYearId,
-        voucherNo: form.voucherNo,
-        date: form.date,
-        type: form.type,
-        bankAccountId: form.bankAccount.value,
-        oppAccountId: form.oppAccount.value,
-        leadId:
-          form.type === "Lead Cancel" && form.leadNo
-            ? Number(form.leadNo.value)
-            : null,
-        implementLeadId:
-          form.type === "Implement Lead Cancel" && form.leadNo
-            ? Number(form.leadNo.value)
-            : null,
-        amount: Number(form.amount),
-        paymentType: form.paymentType?.id,
-        chequeNo: form.chequeNo,
-        chequeDate: form.chequeDate,
-        chequeClearDate: form.chequeClearDate,
-        narration: form.narration,
+       try {
+      const formData = new FormData();
+
+      // DatePicker kabhi array deta hai, kabhi Date
+      const toISO = (d: any) => {
+        const v = Array.isArray(d) ? d[0] : d;
+        return v ? new Date(v).toISOString() : "";
       };
-      console.log("bank RECEIPT PAYLOAD:", payload);
+
+      formData.append("companyId", String(companyId));
+      formData.append("financialYearId", String(financialYearId));
+      formData.append("voucherNo", form.voucherNo);
+      formData.append("date", toISO(form.date) || new Date().toISOString());
+      formData.append("type", form.type);
+      formData.append("bankAccountId", String(form.bankAccount.value));
+      formData.append("oppAccountId", String(form.oppAccount.value));
+      formData.append("amount", String(Number(form.amount)));
+      formData.append("paymentType", form.paymentType?.id || "");
+      formData.append("narration", form.narration || "");
+
+      // Cheque fields sirf Cheque mode me
+      if (form.paymentType?.id === "Cheque") {
+        formData.append("chequeNo", form.chequeNo || "");
+        if (form.chequeDate)
+          formData.append("chequeDate", toISO(form.chequeDate));
+        if (form.chequeClearDate)
+          formData.append("chequeClearDate", toISO(form.chequeClearDate));
+      }
+
+      // null FormData me "null" string ban jata hai, isliye sirf value hone par append
+      if (form.type === "Lead Cancel" && form.leadNo) {
+        formData.append("leadId", String(form.leadNo.value));
+      }
+      if (form.type === "Implement Lead Cancel" && form.leadNo) {
+        formData.append("implementLeadId", String(form.leadNo.value));
+      }
+
+      if (paymentProof) {
+        formData.append("paymentProof", paymentProof);
+      }
+
       if (editId) {
-        await apiHelper.put(`/bank-receipt/${editId}`, payload);
+        await apiHelper.put(`/bank-receipt/${editId}`, formData);
         toast.success("Bank receipt updated successfully!");
       } else {
-        await apiHelper.post("/bank-receipt", payload);
+        await apiHelper.post("/bank-receipt", formData);
         toast.success("Bank receipt added successfully!");
       }
 
       setShowDrawer(false);
+      setPaymentProof(null);
       await getBankReceipts();
       await Promise.all([getLeads(), getImplementLeads()]);
     } catch (error: any) {
@@ -688,6 +707,13 @@ export default function BankReceipt() {
     } catch (err) {
       console.log(err);
     }
+  };
+    const FILE_BASE_URL = String(
+    import.meta.env.VITE_API_URL || "http://localhost:5001",
+  ).replace(/\/api\/?$/, "");
+
+  const handleViewProof = (proofPath: string) => {
+    window.open(`${FILE_BASE_URL}${proofPath}`, "_blank", "noopener,noreferrer");
   };
   return (
     <div className="relative min-h-screen space-y-6 p-4 pb-28 text-gray-900 md:p-6 dark:text-gray-100">
@@ -871,7 +897,7 @@ export default function BankReceipt() {
                 <th className="px-3 py-3.5 text-xs font-semibold tracking-wider whitespace-nowrap text-gray-500 uppercase dark:text-gray-400">
                   Created By
                 </th>
-                <th className="w-16 px-3 py-3.5 text-center text-xs font-semibold tracking-wider whitespace-nowrap text-gray-500 uppercase dark:text-gray-400">
+                <th className="w-24 px-3 py-3.5 text-center text-xs font-semibold tracking-wider whitespace-nowrap text-gray-500 uppercase dark:text-gray-400">
                   Actions
                 </th>
               </tr>
@@ -963,15 +989,31 @@ export default function BankReceipt() {
                     <td className="px-3 py-3 text-sm whitespace-nowrap text-gray-500 dark:text-gray-400">
                       {item.createdBy}
                     </td>
-                    <td className="py-3 text-center whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => handlePrint(item)}
-                        className="dark:hover:bg-dark-600 dark:text-dark-200 text-primary-500 hover:bg-primary-600 inline-flex size-8 cursor-pointer items-center justify-center rounded-lg transition-colors hover:text-white"
-                        title="Print Receipt"
-                      >
-                        <Printer className="size-4" />
-                      </button>
+                                    <td className="px-3 py-3 text-center whitespace-nowrap">
+                      <div className="flex items-center justify-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => handleViewProof(item.paymentProof!)}
+                          disabled={!item.paymentProof}
+                          title={
+                            item.paymentProof
+                              ? "View payment proof"
+                              : "No proof uploaded"
+                          }
+                          className="dark:hover:bg-dark-600 inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-100 hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-gray-500"
+                        >
+                          <Eye className="size-4" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handlePrint(item)}
+                          className="dark:hover:bg-dark-600 dark:text-dark-200 text-primary-500 hover:bg-primary-600 inline-flex size-8 cursor-pointer items-center justify-center rounded-lg transition-colors hover:text-white"
+                          title="Print Receipt"
+                        >
+                          <Printer className="size-4" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -1278,6 +1320,7 @@ export default function BankReceipt() {
                       />
                     )} */}
                 </div>
+                  <div className="border-t border-dashed border-blue-300 dark:border-blue-700" />
                 {/* Bank Account with Combobox */}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   <div>
@@ -1543,6 +1586,12 @@ export default function BankReceipt() {
                     className="dark:border-dark-500 dark:bg-dark-600 w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm"
                   />
                 </div>
+                  <div className="border-t border-dashed border-blue-300 dark:border-blue-700" />
+                                {/* Row 4: Payment Proof (Image / PDF) */}
+                <PaymentProofDropzone
+                  file={paymentProof}
+                  onChange={setPaymentProof}
+                />
               </div>
 
               {/* Footer Buttons */}

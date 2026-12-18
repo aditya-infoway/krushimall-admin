@@ -24,5 +24,12 @@ export const settings: NavigationTree = {
       transKey: "nav.settings.appearance",
      
     },
+     {
+      id: "voucher-reference",
+      type: "item",
+      path: "/settings/voucher-reference",
+      title: "Voucher Reference",
+      // transKey: "nav.settings.voucherReference",
+    },
   ],
 };

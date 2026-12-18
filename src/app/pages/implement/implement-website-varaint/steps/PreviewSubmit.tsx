@@ -301,11 +301,11 @@ export function PreviewSubmit({
               </div>
               <div className="flex items-center gap-1.5">
                 <CalendarDays className="h-4 w-4 text-gray-500" />
-           <span className="text-gray-700">
-  {data?.manufacturingYear
-    ? String(data.manufacturingYear).slice(0, 4)
-    : "-"}
-</span>
+                <span className="text-gray-700">
+                  {data?.manufacturingYear
+                    ? String(data.manufacturingYear).slice(0, 4)
+                    : "-"}
+                </span>
               </div>
             </div>
 

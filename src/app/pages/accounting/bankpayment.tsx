@@ -5,13 +5,14 @@ import {
   ChevronDown,
   X,
   Plus,
-  Download,
+  // Download,
   Trash2,
-  Edit,
-  ChevronsUpDown,
+  // Edit,
+  // ChevronsUpDown,
   ChevronLeft,
   ChevronRight,
   Check,
+    Eye,   
 } from "lucide-react";
 import {
   Dialog,
@@ -23,6 +24,7 @@ import {
   MenuItems,
   MenuItem,
 } from "@headlessui/react";
+import { PaymentProofDropzone } from "@/components/shared/form/PaymentProofDropzone";
 import { Fragment } from "react";
 import { DatePicker } from "@/components/shared/form/Datepicker";
 // import { Combobox } from "@/components/shared/form/StyledCombobox";
@@ -77,6 +79,7 @@ interface BankPayment {
   leadNo?: string;
   bankAccount: string; // Add this
   oppAccount: string;
+    paymentProof?: string | null; 
 }
 
 const BANK_ACCOUNTS = [
@@ -170,6 +173,7 @@ export default function BankPayment() {
   const [showFilterBar, setShowFilterBar] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [purchaseType, setPurchaseType] = useState<any>(null);
+    const [paymentProof, setPaymentProof] = useState<File | null>(null);
   // Filter states
   const [filterType, setFilterType] = useState("All");
   const [filterDateFrom, setFilterDateFrom] = useState<any>(null);
@@ -317,6 +321,7 @@ export default function BankPayment() {
         narration: item.narration,
         createdBy: item.createdBy,
         createdType: item.createdType,
+        paymentProof: item.paymentProof,
       }));
 
       setRows(data);
@@ -423,6 +428,7 @@ export default function BankPayment() {
     setPurchaseType(null);
     setPurchaseBill(null);
     setPurchaseBills([]);
+      setPaymentProof(null);
     setErrors({});
     await getVoucherNo();
 
@@ -484,29 +490,50 @@ export default function BankPayment() {
       toast.error("Company or financial year is not selected");
       return;
     }
-    try {
-      const payload = {
-        companyId,
-        financialYearId,
-        date: form.date,
-        bankAccountId: form.bankAccount.value,
-        oppAccountId: form.oppAccount.value,
-        amount: Number(form.amount),
-        paymentMode: form.paymentMode?.id,
-        chequeNo: form.chequeNo,
-        chequeDate: form.chequeDate,
-        clearDate: form.chequeClearDate,
-        narration: form.narration,
-        purchaseType: form.type === "Purchase" ? purchaseType?.value : null,
-        purchaseId: form.type === "Purchase" ? purchaseBill?.value : null,
-        leadId: null,
+     try {
+      const formData = new FormData();
+
+      // DatePicker kabhi array deta hai, kabhi Date
+      const toISO = (d: any) => {
+        const v = Array.isArray(d) ? d[0] : d;
+        return v ? new Date(v).toISOString() : "";
       };
 
+      formData.append("companyId", String(companyId));
+      formData.append("financialYearId", String(financialYearId));
+      formData.append("date", toISO(form.date) || new Date().toISOString());
+      formData.append("bankAccountId", String(form.bankAccount.value));
+      formData.append("oppAccountId", String(form.oppAccount.value));
+      formData.append("amount", String(Number(form.amount)));
+      formData.append("paymentMode", form.paymentMode?.id || "");
+      formData.append("narration", form.narration || "");
+
+      // Cheque fields sirf Cheque mode me
+      if (form.paymentMode?.id === "Cheque") {
+        formData.append("chequeNo", form.chequeNo || "");
+        if (form.chequeDate)
+          formData.append("chequeDate", toISO(form.chequeDate));
+        if (form.chequeClearDate)
+          formData.append("clearDate", toISO(form.chequeClearDate));
+      }
+
+      // null FormData me "null" string ban jata hai, isliye sirf value hone par append
+      if (form.type === "Purchase" && purchaseType?.value) {
+        formData.append("purchaseType", purchaseType.value);
+      }
+      if (form.type === "Purchase" && purchaseBill?.value) {
+        formData.append("purchaseId", String(purchaseBill.value));
+      }
+
+      if (paymentProof) {
+        formData.append("paymentProof", paymentProof);
+      }
+
       if (editId) {
-        await apiHelper.put(`/bank-payment/${editId}`, payload);
+        await apiHelper.put(`/bank-payment/${editId}`, formData);
         toast.success("Bank payment updated successfully!");
       } else {
-        await apiHelper.post("/bank-payment", payload);
+        await apiHelper.post("/bank-payment", formData);
         toast.success("Bank payment added successfully!");
       }
 
@@ -516,6 +543,7 @@ export default function BankPayment() {
       setPurchaseType(null);
       setPurchaseBill(null);
       setPurchaseBills([]);
+      setPaymentProof(null);
     } catch (error: any) {
       console.log(error);
       toast.error(
@@ -598,6 +626,13 @@ export default function BankPayment() {
     } catch (err) {
       console.log(err);
     }
+  };
+    const FILE_BASE_URL = String(
+    import.meta.env.VITE_API_URL || "http://localhost:5001",
+  ).replace(/\/api\/?$/, "");
+
+  const handleViewProof = (proofPath: string) => {
+    window.open(`${FILE_BASE_URL}${proofPath}`, "_blank", "noopener,noreferrer");
   };
   return (
     <div className="relative min-h-screen space-y-6 p-4 pb-28 text-gray-900 md:p-6 dark:text-gray-100">
@@ -785,9 +820,9 @@ export default function BankPayment() {
                 <th className="px-3 py-3.5 text-xs font-semibold tracking-wider whitespace-nowrap text-gray-500 uppercase dark:text-gray-400">
                   Created By
                 </th>
-                {/* <th className="w-16 px-3 py-3.5 text-center text-xs font-semibold tracking-wider whitespace-nowrap text-gray-500 uppercase dark:text-gray-400">
+                <th className="w-16 px-3 py-3.5 text-center text-xs font-semibold tracking-wider whitespace-nowrap text-gray-500 uppercase dark:text-gray-400">
                   Actions
-                </th> */}
+                </th>
               </tr>
             </thead>
 
@@ -869,63 +904,21 @@ export default function BankPayment() {
                     <td className="px-3 py-3 text-sm whitespace-nowrap text-gray-500 dark:text-gray-400">
                       {item.createdBy}
                     </td>
-                    {/* <td className="px-3 py-3 text-center whitespace-nowrap">
-                      <Menu
-                        as="div"
-                        className="relative inline-block text-left"
+                                     <td className="px-3 py-3 text-center whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => handleViewProof(item.paymentProof!)}
+                        disabled={!item.paymentProof}
+                        title={
+                          item.paymentProof
+                            ? "View payment proof"
+                            : "No proof uploaded"
+                        }
+                        className="dark:hover:bg-dark-600 inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-100 hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-gray-500"
                       >
-                        <MenuButton className="dark:hover:bg-dark-600 dark:text-dark-200 inline-flex size-8 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-100">
-                          <ChevronsUpDown className="size-4" />
-                        </MenuButton>
-                        <Transition
-                          as={Fragment}
-                          enter="transition ease-out duration-100"
-                          enterFrom="transform opacity-0 scale-95"
-                          enterTo="transform opacity-100 scale-100"
-                          leave="transition ease-in duration-75"
-                          leaveFrom="transform opacity-100 scale-100"
-                          leaveTo="transform opacity-0 scale-95"
-                        >
-                          <MenuItems
-                            anchor="bottom end"
-                            className="dark:bg-dark-800 dark:ring-dark-500 dark:border-dark-500 z-[100] w-36 rounded-lg border border-gray-100 bg-white p-1 shadow-lg ring-1 ring-black/5 [--anchor-gap:4px] focus:outline-none"
-                          >
-                            <MenuItem>
-                              {({ active }) => (
-                                <button
-                                  type="button"
-                                  onClick={() => handleEdit(item)}
-                                  className={`${
-                                    active
-                                      ? "dark:bg-dark-600 bg-gray-50 text-blue-600 dark:text-white"
-                                      : "dark:text-dark-200 text-gray-700"
-                                  } flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium`}
-                                >
-                                  <Edit className="size-4" />
-                                  Edit
-                                </button>
-                              )}
-                            </MenuItem>
-                            <MenuItem>
-                              {({ active }) => (
-                                <button
-                                  type="button"
-                                  onClick={() => handleDelete(item.id)}
-                                  className={`${
-                                    active
-                                      ? "text-primary-500 dark:text-primary-500 bg-red-50 dark:bg-red-950/40"
-                                      : "dark:text-dark-200 text-gray-700"
-                                  } flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium`}
-                                >
-                                  <Trash2 className="size-4" />
-                                  Delete
-                                </button>
-                              )}
-                            </MenuItem>
-                          </MenuItems>
-                        </Transition>
-                      </Menu>
-                    </td> */}
+                        <Eye className="size-4" />
+                      </button>
+                    </td>
                   </tr>
                 );
               })}
@@ -1123,8 +1116,9 @@ export default function BankPayment() {
               <div className="grow space-y-5 overflow-y-auto p-5">
                 {/* Radio Buttons */}
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  {/* Radio Buttons + Conditional Dropdowns */}
                   <div className="flex flex-col gap-4">
-             
+                    {/* Radio Buttons */}
                     <div className="flex flex-wrap items-center gap-4 sm:gap-6">
                       <Radio
                         label="Manual"
@@ -1161,11 +1155,11 @@ export default function BankPayment() {
                         }}
                       />
                     </div>
-                    
 
+                    {/* Purchase: Type + Bill No (full width, 2 columns) */}
                     {form.type === "Purchase" && (
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <div>
+                      <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div className="w-full min-w-0">
                           <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
                             Purchase Type{" "}
                             <span className="text-red-500">*</span>
@@ -1194,7 +1188,7 @@ export default function BankPayment() {
                           />
                         </div>
 
-                        <div>
+                        <div className="w-full min-w-0">
                           <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
                             Purchase Bill No{" "}
                             <span className="text-red-500">*</span>
@@ -1235,9 +1229,10 @@ export default function BankPayment() {
                       </div>
                     )}
 
+                    {/* Lead Cancel: Lead dropdown */}
                     {form.type === "Lead Cancel" && (
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <div>
+                      <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div className="w-full min-w-0">
                           <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
                             Lead <span className="text-red-500">*</span>
                           </label>
@@ -1259,6 +1254,7 @@ export default function BankPayment() {
                     )}
                   </div>
                 </div>
+                  <div className="border-t border-dashed border-blue-300 dark:border-blue-700" />
                 {/* Bank Account with Combobox */}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   <div>
@@ -1508,6 +1504,7 @@ export default function BankPayment() {
                     </div>
                   </div>
                 )}
+
                 {/* Narration */}
                 <div>
                   <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -1522,6 +1519,12 @@ export default function BankPayment() {
                     className="dark:border-dark-500 dark:bg-dark-600 w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm"
                   />
                 </div>
+                  <div className="border-t border-dashed border-blue-300 dark:border-blue-700" />
+                                {/* Payment Proof (Image / PDF) */}
+                <PaymentProofDropzone
+                  file={paymentProof}
+                  onChange={setPaymentProof}
+                />
               </div>
 
               {/* Footer Buttons */}

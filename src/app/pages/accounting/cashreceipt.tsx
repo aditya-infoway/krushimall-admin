@@ -4,6 +4,7 @@ import {
   ChevronRight,
   Printer,
   Search,
+    Eye, 
   Check,
   Filter,
   ChevronDown,
@@ -29,7 +30,7 @@ import { toast } from "sonner";
 import { Listbox } from "@/components/shared/form/StyledListbox";
 import { Combobox } from "@/components/shared/form/Combobox";
 import { RiFileExcel2Fill, RiFilePdfFill } from "react-icons/ri";
-
+import { PaymentProofDropzone } from "@/components/shared/form/PaymentProofDropzone";
 type EntryType = "Manual" | "Lead" | "Implement Lead" | "Job Card";
 
 interface CashReceipt {
@@ -45,6 +46,7 @@ interface CashReceipt {
   createdBy: string;
   leadNo?: string;
   jobCardNo?: string;
+    paymentProof?: string | null;
 }
 
 const CASH_ACCOUNTS = [
@@ -144,7 +146,7 @@ export default function CashReceipt() {
   const [filterType, setFilterType] = useState("All");
   const [filterDateFrom, setFilterDateFrom] = useState<any>(null);
   const [filterDateTo, setFilterDateTo] = useState<any>(null);
-
+  const [paymentProof, setPaymentProof] = useState<File | null>(null);
   const filteredRows = rows.filter((r) => {
     const matchesSearch = Object.values(r).some((v) =>
       String(v).toLowerCase().includes(search.toLowerCase()),
@@ -409,6 +411,7 @@ export default function CashReceipt() {
   }, []);
   const handleAdd = async () => {
     setEditId(null);
+        setPaymentProof(null); 
     setErrors({});
     setForm({
       ...initialForm,
@@ -419,29 +422,29 @@ export default function CashReceipt() {
     setShowDrawer(true);
   };
 
-  const handleEdit = (item: CashReceipt) => {
-    setEditId(item.id);
-    setForm({
-      type: item.type,
-      cashAccount:
-        CASH_ACCOUNTS.find((a) => a.value === item.cashAccount) || null,
-      voucherNo: item.voucherNo,
-      date: item.date,
-      oppAccount: OPP_ACCOUNTS.find((a) => a.value === item.oppAccount) || null,
-      amount: String(item.amount),
-      narration: item.narration,
-      createdType: item.createdType,
-      createdBy: item.createdBy,
-      leadNo: item.leadNo || "",
-      jobCardNo: item.jobCardNo || "",
-    });
-    setErrors({});
-    setShowDrawer(true);
-  };
+  // const handleEdit = (item: CashReceipt) => {
+  //   setEditId(item.id);
+  //   setForm({
+  //     type: item.type,
+  //     cashAccount:
+  //       CASH_ACCOUNTS.find((a) => a.value === item.cashAccount) || null,
+  //     voucherNo: item.voucherNo,
+  //     date: item.date,
+  //     oppAccount: OPP_ACCOUNTS.find((a) => a.value === item.oppAccount) || null,
+  //     amount: String(item.amount),
+  //     narration: item.narration,
+  //     createdType: item.createdType,
+  //     createdBy: item.createdBy,
+  //     leadNo: item.leadNo || "",
+  //     jobCardNo: item.jobCardNo || "",
+  //   });
+  //   setErrors({});
+  //   setShowDrawer(true);
+  // };
 
-  const handleDelete = (id: number) => {
-    setRows(rows.filter((row) => row.id !== id));
-  };
+  // const handleDelete = (id: number) => {
+  //   setRows(rows.filter((row) => row.id !== id));
+  // };
 
   const handleBulkDelete = () => {
     setRows(rows.filter((row) => !selectedIds.includes(row.id)));
@@ -520,37 +523,43 @@ export default function CashReceipt() {
       toast.error("Company or financial year is not selected");
       return;
     }
-    try {
-      const payload = {
-        companyId,
-        financialYearId,
-        voucherNo: form.voucherNo,
-        date: form.date,
-        type: form.type,
-        cashAccountId: form.cashAccount.value,
-        oppAccountId: form.oppAccount.value,
-        // Tractor lead ya implement lead (dono me se ek hi)
-        leadId:
-          form.type === "Lead" && form.leadNo
-            ? Number(form.leadNo.value)
-            : null,
-        implementLeadId:
-          form.type === "Implement Lead" && form.leadNo
-            ? Number(form.leadNo.value)
-            : null,
-        amount: Number(form.amount),
-        narration: form.narration,
-      };
+  try {
+      const formData = new FormData();
+
+      const dateValue = Array.isArray(form.date) ? form.date[0] : form.date;
+
+      formData.append("companyId", String(companyId));
+      formData.append("financialYearId", String(financialYearId));
+      formData.append("voucherNo", form.voucherNo);
+      formData.append("date", new Date(dateValue || new Date()).toISOString());
+      formData.append("type", form.type);
+      formData.append("cashAccountId", String(form.cashAccount.value));
+      formData.append("oppAccountId", String(form.oppAccount.value));
+      formData.append("amount", String(Number(form.amount)));
+      formData.append("narration", form.narration || "");
+
+      // Tractor lead ya implement lead (dono me se ek hi)
+      if (form.type === "Lead" && form.leadNo) {
+        formData.append("leadId", String(form.leadNo.value));
+      }
+      if (form.type === "Implement Lead" && form.leadNo) {
+        formData.append("implementLeadId", String(form.leadNo.value));
+      }
+
+      if (paymentProof) {
+        formData.append("paymentProof", paymentProof);
+      }
 
       if (editId) {
-        await apiHelper.put(`/cash-receipt/${editId}`, payload);
+        await apiHelper.put(`/cash-receipt/${editId}`, formData);
         toast.success("Cash receipt updated successfully!");
       } else {
-        await apiHelper.post("/cash-receipt", payload);
+        await apiHelper.post("/cash-receipt", formData);
         toast.success("Cash receipt added successfully!");
       }
 
       setShowDrawer(false);
+      setPaymentProof(null);
       await getCashReceipts();
       // Pending amount refresh (naya payment lagne ke baad)
       await Promise.all([getLeads(), getImplementLeads()]);
@@ -619,7 +628,14 @@ export default function CashReceipt() {
       toast.error("Failed to generate receipt PDF");
     }
   };
+  // /api hata ke backend ka root URL, kyunki /uploads root par serve hota hai
+  const FILE_BASE_URL = String(
+    import.meta.env.VITE_API_URL || "http://localhost:5001",
+  ).replace(/\/api\/?$/, "");
 
+  const handleViewProof = (proofPath: string) => {
+    window.open(`${FILE_BASE_URL}${proofPath}`, "_blank", "noopener,noreferrer");
+  };
   // Lead <-> Implement Lead badalne par purani selection clear (options alag hain)
   const switchLeadType = (t: "Lead" | "Implement Lead") => {
     setForm((prev) =>
@@ -861,15 +877,31 @@ export default function CashReceipt() {
                     <td className="px-3 py-3 text-sm whitespace-nowrap text-gray-500 dark:text-gray-400">
                       {item.createdBy}
                     </td>
-                    <td className="px-3 py-3 text-center whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => handlePrint(item)}
-                        className="dark:hover:bg-dark-600 dark:text-dark-200 text-primary-500 hover:bg-primary-600 inline-flex size-8 cursor-pointer items-center justify-center rounded-lg transition-colors hover:text-white"
-                        title="Print Receipt"
-                      >
-                        <Printer className="size-4" />
-                      </button>
+                                      <td className="px-3 py-3 text-center whitespace-nowrap">
+                      <div className="flex items-center justify-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => handleViewProof(item.paymentProof!)}
+                          disabled={!item.paymentProof}
+                          title={
+                            item.paymentProof
+                              ? "View payment proof"
+                              : "No proof uploaded"
+                          }
+                          className="dark:hover:bg-dark-600 inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-100 hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-gray-500"
+                        >
+                          <Eye className="size-4" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handlePrint(item)}
+                          className="dark:hover:bg-dark-600 dark:text-dark-200 text-primary-500 hover:bg-primary-600 inline-flex size-8 cursor-pointer items-center justify-center rounded-lg transition-colors hover:text-white"
+                          title="Print Receipt"
+                        >
+                          <Printer className="size-4" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -1174,6 +1206,7 @@ export default function CashReceipt() {
                     />
                   )}
                 </div>
+                  <div className="border-t border-dashed border-blue-300 dark:border-blue-700" />
                 {/* Row 1: Cash Account | Voucher No | Date */}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   <div>
@@ -1329,6 +1362,12 @@ export default function CashReceipt() {
                     className="dark:border-dark-500 dark:bg-dark-600 w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm"
                   />
                 </div>
+                  <div className="border-t border-dashed border-blue-300 dark:border-blue-700" />
+                                {/* Row 4: Payment Proof (Image / PDF) */}
+                <PaymentProofDropzone
+                  file={paymentProof}
+                  onChange={setPaymentProof}
+                />
               </div>
 
               {/* Footer Buttons */}

@@ -86,6 +86,7 @@ interface PriceLocationProps {
   isEdit?: boolean;
   isEditMode?: boolean;
   equipmentVariantId?: string | null;
+    implementVariantId?: number | string | null;
   editData?: any;
 }
 
@@ -498,7 +499,7 @@ const handlePrevious = () => {
         </div>
       </div>
 
-      <div className="mt-8 flex justify-end space-x-3">
+      <div className="mt-8 flex justify-between space-x-3">
         <Button
           type="button"
           className="min-w-28"
@@ -506,9 +507,9 @@ const handlePrevious = () => {
         >
           Previous
         </Button>
-        <Button type="button" className="min-w-28" onClick={() => navigate(-1)}>
+        {/* <Button type="button" className="min-w-28" onClick={() => navigate(-1)}>
           Cancel
-        </Button>
+        </Button> */}
         <Button type="submit" className="min-w-28" color="primary">
           {editFlag ? "Update & Next" : "Save & Next"}
         </Button>

@@ -9,12 +9,12 @@ import {
   ChevronDown,
   X,
   Plus,
-  Download,
+  // Download,
   // RefreshCw,
   Trash2,
-  // Eye,
-  Edit,
-  ChevronsUpDown,
+  Eye,
+  // Edit,
+  // ChevronsUpDown,
 } from "lucide-react";
 import {
   Dialog,
@@ -30,6 +30,7 @@ import { Fragment } from "react";
 import { DatePicker } from "@/components/shared/form/Datepicker";
 // import { Combobox } from "@/components/shared/form/StyledCombobox";
 import { Combobox } from "@/components/shared/form/Combobox";
+import { PaymentProofDropzone } from "@/components/shared/form/PaymentProofDropzone";
 import { Input, Radio, Textarea, Checkbox } from "@/components/ui";
 import apiHelper from "@/utils/apiHelper";
 import { toast } from "sonner";
@@ -48,6 +49,7 @@ interface CashPayment {
   createdType: string;
   createdBy: string;
   leadNo?: string;
+  paymentProof?: string | null;
 }
 
 const CASH_ACCOUNTS = [
@@ -153,6 +155,8 @@ export default function CashPayment() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [purchaseBill, setPurchaseBill] = useState<any>(null);
   const [purchaseBills, setPurchaseBills] = useState<any[]>([]);
+  // NEW: Payment proof (image / pdf)
+  const [paymentProof, setPaymentProof] = useState<File | null>(null);
   // Filter states
   const [filterType, setFilterType] = useState("All");
   const [filterDateFrom, setFilterDateFrom] = useState<any>(null);
@@ -292,6 +296,7 @@ export default function CashPayment() {
           createdType: item.createdType,
           createdBy: item.createdBy,
           leadNo: item.lead?.leadNo,
+          paymentProof: item.paymentProof,
         })),
       );
     } catch (err) {
@@ -356,6 +361,12 @@ export default function CashPayment() {
       newErrors.amount = "Amount must be greater than 0";
     }
 
+    // Payment Proof — abhi optional hai.
+    // Required karna ho toh yeh uncomment kar do:
+    // if (!paymentProof && editId === null) {
+    //   newErrors.paymentProof = "Payment proof is required";
+    // }
+
     setErrors(newErrors);
 
     return Object.keys(newErrors).length === 0;
@@ -367,6 +378,7 @@ export default function CashPayment() {
     setPurchaseType(null);
     setPurchaseBill(null);
     setPurchaseBills([]);
+    setPaymentProof(null);
     setForm({
       ...initialForm,
       date: [new Date()],
@@ -405,6 +417,7 @@ export default function CashPayment() {
   //     createdBy: item.createdBy,
   //     leadNo: item.leadNo || "",
   //   });
+  //   setPaymentProof(null);
   //   setErrors({});
   //   setShowDrawer(true);
   // };
@@ -443,27 +456,40 @@ export default function CashPayment() {
     }
 
     try {
-      const payload = {
-        companyId,
-        financialYearId,
-        date: form.date || new Date(),
-        cashAccountId: form.cashAccount.value,
-        oppAccountId: form.oppAccount.value,
-        purchaseType: form.type === "Purchase" ? purchaseType?.value : null,
-        purchaseId:
-          form.type === "Purchase" && purchaseBill ? purchaseBill.value : null,
-        leadId:
-          form.type === "Lead Cancel" && form.leadNo ? form.leadNo.id : null,
-        amount: Number(form.amount),
-        narration: form.narration,
-      };
-   
+      // File upload hai, isliye JSON ki jagah FormData use ho raha hai
+      const formData = new FormData();
+
+      const dateValue = Array.isArray(form.date) ? form.date[0] : form.date;
+
+      formData.append("companyId", String(companyId));
+      formData.append("financialYearId", String(financialYearId));
+      formData.append("date", new Date(dateValue || new Date()).toISOString());
+      formData.append("cashAccountId", String(form.cashAccount.value));
+      formData.append("oppAccountId", String(form.oppAccount.value));
+      formData.append("amount", String(Number(form.amount)));
+      formData.append("narration", form.narration || "");
+
+      // null values FormData me "null" string ban jaati hain, isliye sirf tab append karo jab value ho
+      if (form.type === "Purchase" && purchaseType?.value) {
+        formData.append("purchaseType", purchaseType.value);
+      }
+      if (form.type === "Purchase" && purchaseBill?.value) {
+        formData.append("purchaseId", String(purchaseBill.value));
+      }
+      if (form.type === "Lead Cancel" && form.leadNo?.id) {
+        formData.append("leadId", String(form.leadNo.id));
+      }
+
+      // Payment proof (image / pdf)
+      if (paymentProof) {
+        formData.append("paymentProof", paymentProof);
+      }
 
       if (editId !== null) {
-        await apiHelper.put(`/cash-payment/${editId}`, payload);
+        await apiHelper.put(`/cash-payment/${editId}`, formData);
         toast.success("Cash payment updated successfully!");
       } else {
-        await apiHelper.post("/cash-payment", payload);
+        await apiHelper.post("/cash-payment", formData);
         toast.success("Cash payment added successfully!");
       }
 
@@ -471,6 +497,7 @@ export default function CashPayment() {
       setPurchaseType(null);
       setPurchaseBill(null);
       setPurchaseBills([]);
+      setPaymentProof(null);
       await getCashPayments();
       await getVoucherNo();
     } catch (error: any) {
@@ -525,6 +552,18 @@ export default function CashPayment() {
     } catch (err) {
       console.log(err);
     }
+  };
+  // /api hata ke backend ka root URL, kyunki /uploads root par serve hota hai
+  const FILE_BASE_URL = String(
+    import.meta.env.VITE_API_URL || "http://localhost:5001",
+  ).replace(/\/api\/?$/, "");
+
+  const handleViewProof = (proofPath: string) => {
+    window.open(
+      `${FILE_BASE_URL}${proofPath}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
   };
   return (
     <div className="relative min-h-screen space-y-6 p-4 pb-28 text-gray-900 md:p-6 dark:text-gray-100">
@@ -682,9 +721,9 @@ export default function CashPayment() {
                 <th className="px-3 py-3.5 text-xs font-semibold tracking-wider whitespace-nowrap text-gray-500 uppercase dark:text-gray-400">
                   Created By
                 </th>
-                {/* <th className="w-16 px-3 py-3.5 text-center text-xs font-semibold tracking-wider whitespace-nowrap text-gray-500 uppercase dark:text-gray-400">
+                <th className="w-16 px-3 py-3.5 text-center text-xs font-semibold tracking-wider whitespace-nowrap text-gray-500 uppercase dark:text-gray-400">
                   Actions
-                </th> */}
+                </th>
               </tr>
             </thead>
 
@@ -738,63 +777,21 @@ export default function CashPayment() {
                     <td className="px-3 py-3 text-sm whitespace-nowrap text-gray-500 dark:text-gray-400">
                       {item.createdBy}
                     </td>
-                    {/* <td className="px-3 py-3 text-center whitespace-nowrap">
-                      <Menu
-                        as="div"
-                        className="relative inline-block text-left"
+                    <td className="px-3 py-3 text-center whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => handleViewProof(item.paymentProof!)}
+                        disabled={!item.paymentProof}
+                        title={
+                          item.paymentProof
+                            ? "View payment proof"
+                            : "No proof uploaded"
+                        }
+                        className="dark:hover:bg-dark-600 inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-100 hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-gray-500"
                       >
-                        <MenuButton className="dark:hover:bg-dark-600 dark:text-dark-200 inline-flex size-8 items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-100">
-                          <ChevronsUpDown className="size-4" />
-                        </MenuButton>
-                        <Transition
-                          as={Fragment}
-                          enter="transition ease-out duration-100"
-                          enterFrom="transform opacity-0 scale-95"
-                          enterTo="transform opacity-100 scale-100"
-                          leave="transition ease-in duration-75"
-                          leaveFrom="transform opacity-100 scale-100"
-                          leaveTo="transform opacity-0 scale-95"
-                        >
-                          <MenuItems
-                            anchor="bottom end"
-                            className="dark:bg-dark-800 dark:ring-dark-500 dark:border-dark-500 z-100 w-36 rounded-lg border border-gray-100 bg-white p-1 shadow-lg ring-1 ring-black/5 [--anchor-gap:4px] focus:outline-none"
-                          >
-                            <MenuItem>
-                              {({ active }) => (
-                                <button
-                                  type="button"
-                                  onClick={() => handleEdit(item)}
-                                  className={`${
-                                    active
-                                      ? "dark:bg-dark-600 bg-gray-50 text-blue-600 dark:text-white"
-                                      : "dark:text-dark-200 text-gray-700"
-                                  } flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium`}
-                                >
-                                  <Edit className="size-4" />
-                                  Edit
-                                </button>
-                              )}
-                            </MenuItem>
-                            <MenuItem>
-                              {({ active }) => (
-                                <button
-                                  type="button"
-                                  onClick={() => handleDelete(item.id)}
-                                  className={`${
-                                    active
-                                      ? "bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-400"
-                                      : "dark:text-dark-200 text-gray-700"
-                                  } flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium`}
-                                >
-                                  <Trash2 className="size-4" />
-                                  Delete
-                                </button>
-                              )}
-                            </MenuItem>
-                          </MenuItems>
-                        </Transition>
-                      </Menu>
-                    </td> */}
+                        <Eye className="size-4" />
+                      </button>
+                    </td>
                   </tr>
                 );
               })}
@@ -990,129 +987,142 @@ export default function CashPayment() {
               </div>
 
               <div className="grow space-y-5 overflow-y-auto p-5">
-                {/* Radio Buttons + Lead No inline */}
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                {/* Radio Buttons */}
-<div className="flex flex-wrap items-center gap-4 sm:gap-6">
-  <Radio
-    label="Manual"
-    name="type"
-    checked={form.type === "Manual"}
-    onChange={() => {
-      setForm({ ...form, type: "Manual", leadNo: "" });
-      setPurchaseType(null);
-      setPurchaseBill(null);
-      setPurchaseBills([]);
-      if (errors.leadNo) setErrors({ ...errors, leadNo: "" });
-    }}
-  />
-  <Radio
-    label="Purchase"
-    name="type"
-    checked={form.type === "Purchase"}
-    onChange={() => {
-      setForm({ ...form, type: "Purchase", leadNo: "" });
-      if (errors.leadNo) setErrors({ ...errors, leadNo: "" });
-    }}
-  />
-  <Radio
-    label="Lead Cancel"
-    name="type"
-    checked={form.type === "Lead Cancel"}
-    onChange={() => {
-      setForm({ ...form, type: "Lead Cancel" });
-      setPurchaseType(null);
-      setPurchaseBill(null);
-      setPurchaseBills([]);
-    }}
-  />
-</div>
+                {/* Radio Buttons + Purchase / Lead fields (full width) */}
+                <div className="flex flex-col gap-4">
+                  {/* Radio Buttons */}
+                  <div className="flex flex-wrap items-center gap-4 sm:gap-6">
+                    <Radio
+                      label="Manual"
+                      name="type"
+                      checked={form.type === "Manual"}
+                      onChange={() => {
+                        setForm({ ...form, type: "Manual", leadNo: "" });
+                        setPurchaseType(null);
+                        setPurchaseBill(null);
+                        setPurchaseBills([]);
+                        if (errors.leadNo) setErrors({ ...errors, leadNo: "" });
+                      }}
+                    />
+                    <Radio
+                      label="Purchase"
+                      name="type"
+                      checked={form.type === "Purchase"}
+                      onChange={() => {
+                        setForm({ ...form, type: "Purchase", leadNo: "" });
+                        if (errors.leadNo) setErrors({ ...errors, leadNo: "" });
+                      }}
+                    />
+                    <Radio
+                      label="Lead Cancel"
+                      name="type"
+                      checked={form.type === "Lead Cancel"}
+                      onChange={() => {
+                        setForm({ ...form, type: "Lead Cancel" });
+                        setPurchaseType(null);
+                        setPurchaseBill(null);
+                        setPurchaseBills([]);
+                      }}
+                    />
+                  </div>
 
-{/* Purchase: Type + Bill No (radio ke niche) */}
-{form.type === "Purchase" && (
-  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-    <div>
-      <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
-        Purchase Type <span className="text-red-500">*</span>
-      </label>
-      <Combobox
-        data={PURCHASE_TYPES}
-        displayField="label"
-        value={purchaseType}
-        placeholder="Select Purchase Type"
-        searchFields={["label"]}
-        error={errors.purchaseType}
-        onChange={(value: any) => {
-          setPurchaseType(value);
+                  {/* Purchase: Type + Bill No (full width) */}
+                  {form.type === "Purchase" && (
+                    <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div className="w-full">
+                        <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                          Purchase Type <span className="text-red-500">*</span>
+                        </label>
+                        <Combobox
+                          data={PURCHASE_TYPES}
+                          displayField="label"
+                          value={purchaseType}
+                          placeholder="Select Purchase Type"
+                          searchFields={["label"]}
+                          error={errors.purchaseType}
+                          onChange={(value: any) => {
+                            setPurchaseType(value);
 
-          setPurchaseBill(null);
-          setPurchaseBills([]);
-          setForm((prev) => ({ ...prev, oppAccount: null, amount: "" }));
-          if (errors.purchaseType) setErrors({ ...errors, purchaseType: "" });
+                            setPurchaseBill(null);
+                            setPurchaseBills([]);
+                            setForm((prev) => ({
+                              ...prev,
+                              oppAccount: null,
+                              amount: "",
+                            }));
+                            if (errors.purchaseType)
+                              setErrors({ ...errors, purchaseType: "" });
 
-          if (value?.endpoint) getPurchaseBills(value.endpoint);
-        }}
-      />
-    </div>
+                            if (value?.endpoint)
+                              getPurchaseBills(value.endpoint);
+                          }}
+                        />
+                      </div>
 
-    <div>
-      <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
-        Purchase Bill No <span className="text-red-500">*</span>
-      </label>
-      <Combobox
-        data={purchaseBillOptions}
-        displayField="label"
-        value={purchaseBill}
-        placeholder="Search Purchase Bill No..."
-        error={errors.purchaseBill}
-        disabled={!purchaseType}
-        searchFields={["label", "party"]}
-        columns={[
-          { header: "Bill No", field: "label", width: "2fr" },
-          { header: "Party", field: "party", width: "3fr" },
-        ]}
-        onChange={(value: any) => {
-          setPurchaseBill(value);
+                      <div className="w-full">
+                        <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                          Purchase Bill No{" "}
+                          <span className="text-red-500">*</span>
+                        </label>
+                        <Combobox
+                          data={purchaseBillOptions}
+                          displayField="label"
+                          value={purchaseBill}
+                          placeholder="Search Purchase Bill No..."
+                          error={errors.purchaseBill}
+                          disabled={!purchaseType}
+                          searchFields={["label", "party"]}
+                          columns={[
+                            { header: "Bill No", field: "label", width: "2fr" },
+                            { header: "Party", field: "party", width: "3fr" },
+                          ]}
+                          onChange={(value: any) => {
+                            setPurchaseBill(value);
 
-          const purchase = purchaseBills.find((p) => p.value === value?.value);
-          if (!purchase) return;
+                            const purchase = purchaseBills.find(
+                              (p) => p.value === value?.value,
+                            );
+                            if (!purchase) return;
 
-          const account = oppAccounts.find((a) => a.value === purchase.accountId);
+                            const account = oppAccounts.find(
+                              (a) => a.value === purchase.accountId,
+                            );
 
-          setForm((prev) => ({
-            ...prev,
-            oppAccount: account || null,
-            amount: String(purchase.pendingAmount),
-          }));
-        }}
-      />
-    </div>
-  </div>
-)}
+                            setForm((prev) => ({
+                              ...prev,
+                              oppAccount: account || null,
+                              amount: String(purchase.pendingAmount),
+                            }));
+                          }}
+                        />
+                      </div>
+                    </div>
+                  )}
 
-{/* Lead Cancel: Lead dropdown (radio ke niche) */}
-{form.type === "Lead Cancel" && (
-  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-    <div>
-      <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
-        Lead <span className="text-red-500">*</span>
-      </label>
-      <Combobox
-        data={leadOptions}
-        displayField="label"
-        value={form.leadNo}
-        onChange={(value: any) => {
-          setForm({ ...form, leadNo: value });
-          if (errors.leadNo) setErrors({ ...errors, leadNo: "" });
-        }}
-        placeholder="Search or select lead..."
-        searchFields={["label"]}
-        error={errors.leadNo}
-      />
-    </div>
-  </div>
-)}
+                  {/* Lead Cancel: Lead dropdown (full width) */}
+                  {form.type === "Lead Cancel" && (
+                    <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div className="w-full">
+                        <label className="mb-1.5 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                          Lead <span className="text-red-500">*</span>
+                        </label>
+                        <Combobox
+                          data={leadOptions}
+                          displayField="label"
+                          value={form.leadNo}
+                          onChange={(value: any) => {
+                            setForm({ ...form, leadNo: value });
+                            if (errors.leadNo)
+                              setErrors({ ...errors, leadNo: "" });
+                          }}
+                          placeholder="Search or select lead..."
+                          searchFields={["label"]}
+                          error={errors.leadNo}
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
+                   <div className="border-t border-dashed border-blue-300 dark:border-blue-700" />
                 {/* Row 1: Cash Account | Voucher No | Date */}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   <div>
@@ -1270,6 +1280,17 @@ export default function CashPayment() {
                     className="dark:border-dark-500 dark:bg-dark-600 w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm"
                   />
                 </div>
+   <div className="border-t border-dashed border-blue-300 dark:border-blue-700" />
+                {/* Row 4: Payment Proof (Image / PDF) */}
+                <PaymentProofDropzone
+                  file={paymentProof}
+                  onChange={(file) => {
+                    setPaymentProof(file);
+                    if (errors.paymentProof)
+                      setErrors({ ...errors, paymentProof: "" });
+                  }}
+                  error={errors.paymentProof}
+                />
               </div>
               {/* Footer Buttons */}
               <div className="dark:border-dark-500 flex items-center justify-end gap-3 border-t border-gray-200 p-5">
