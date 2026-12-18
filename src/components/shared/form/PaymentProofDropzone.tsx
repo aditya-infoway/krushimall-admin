@@ -5,7 +5,7 @@ import { X } from "lucide-react";
 import { RiFilePdfFill } from "react-icons/ri";
 import clsx from "clsx";
 import { toast } from "sonner";
-
+import type { ComponentProps } from "react";
 import { Button, Upload } from "@/components/ui";
 
 const MAX_SIZE = 5 * 1024 * 1024; // 5 MB
@@ -56,7 +56,7 @@ const PaymentProofDropzone = ({
       }
     },
   });
-
+const { onChange: _onChange, ...rootProps } = getRootProps();
   const isImage = !!file && file.type.startsWith("image/");
   const isPdf = !!file && file.type === "application/pdf";
 
@@ -81,7 +81,10 @@ const PaymentProofDropzone = ({
         You can upload .png, .jpg, .jpeg and .pdf files (max 5 MB).
       </p>
 
-      <Upload inputProps={{ ...getInputProps() }} {...getRootProps()}>
+<Upload
+  inputProps={getInputProps() as any}
+  {...(rootProps as any)}
+>
         {({ ...props }) => (
           <Button
             {...props}

@@ -48,7 +48,7 @@ interface ContraEntry {
   narration: string;
   createdType: string;
   createdBy: string;
-   paymentProof: item.paymentProof, 
+  paymentProof?: string | null;
 }
 
 // ── Static options ─────────────────────────────────────────────────────────────
