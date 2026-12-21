@@ -128,9 +128,9 @@ const KYCForm = () => {
         setWebsiteVariantId(String(variant?.id ?? urlId));
 
         // ✅ Resume from the last saved step
-        if (typeof variant?.currentStep === "number") {
-          setCurrentStep(variant.currentStep);
-        }
+        // if (typeof variant?.currentStep === "number") {
+        //   setCurrentStep(variant.currentStep);
+        // }
       } catch (error) {
         console.error("Failed to fetch Website Variant:", error);
       } finally {

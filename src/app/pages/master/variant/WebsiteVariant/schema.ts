@@ -231,6 +231,16 @@ draftSensitivity: Yup.string().required("Please select draft sensitivity"),
     transportLock: Yup.boolean(),
   }),
 });
+
+// empty box = null, so optional fields don't show errors
+const optionalNumber = (label: string) =>
+  Yup.number()
+    .transform((value, originalValue) =>
+      originalValue === "" || originalValue === null ? null : value
+    )
+    .nullable()
+    .typeError(`${label} must be a number`);
+
 export const PriceLocationSchema = Yup.object().shape({
   // Pricing Details
 exShowroomPrice: Yup.number()
@@ -240,23 +250,21 @@ exShowroomPrice: Yup.number()
   .typeError("Ex-Showroom Price must be a number")
   .required("Ex-Showroom Price Required")
   .moreThan(0, "Ex-Showroom Price must be greater than 0"),
-  onRoadPrice: Yup.number()
-    .typeError("On-Road Price must be a number")
-    .positive("On-Road Price must be positive")
-    .nullable(),
+   onRoadPrice: optionalNumber("On-Road Price")
+    .positive("On-Road Price must be positive"),
+
   currency: Yup.string().trim().required("Currency Required"),
   gst: Yup.number()
     .typeError("GST must be a number")
     .min(0, "GST cannot be negative")
     .default(18),
   tcsApplicable: Yup.string().trim().oneOf(["yes", "no"]),
-  tcsPercentage: Yup.number()
-    .typeError("TCS Percentage must be a number")
+
+  tcsPercentage: optionalNumber("TCS Percentage")
     .min(0, "TCS Percentage cannot be negative")
     .when("tcsApplicable", {
       is: "yes",
       then: (schema) => schema.required("TCS Percentage Required"),
-      otherwise: (schema) => schema.nullable(),
     }),
     exchangeOffer: Yup.string()
   .trim()
@@ -270,18 +278,11 @@ exShowroomPrice: Yup.number()
     .trim()
     .oneOf(["yes", "no"])
     .required("EMI Availability Required"),
-  downPayment: Yup.number()
-    .typeError("Down Payment must be a number")
-    .positive("Down Payment must be positive")
-    .nullable(),
-  offerPrice: Yup.number()
-    .typeError("Offer Price must be a number")
-    .positive("Offer Price must be positive")
-    .when("negotiable", {
-      is: "yes",
-      then: (schema) => schema.nullable(),
-      otherwise: (schema) => schema.nullable(),
-    }),
+  downPayment: optionalNumber("Down Payment")
+    .positive("Down Payment must be positive"),
+
+  offerPrice: optionalNumber("Offer Price")
+    .positive("Offer Price must be positive"),
   negotiable: Yup.string().trim().oneOf(["yes", "no"]),
   
   // Location Details
