@@ -9,6 +9,7 @@ import { Table, THead, TBody, Tr, Th, Td } from "@/components/ui/Table";
 import { Checkbox } from "@/components/ui";
 import { Listbox } from "@/components/shared/form/StyledListbox";
 import apiHelper from "@/utils/apiHelper";
+import SmartPagination from "@/components/shared/SmartPagination";
 
 export interface ImplementInventoryRow {
   id: string;
@@ -95,15 +96,15 @@ const ImplementInventory: React.FC = () => {
     fetchInventory();
   }, []);
 
- const fetchInventory = async () => {
-  try {
-    const res = await apiHelper.get("/implement-purchase/inventory");
-    setRows(Array.isArray(res.data?.data) ? res.data.data : res.data || []);
-  } catch (err) {
-    console.log(err);
-    setRows([]);
-  }
-};
+  const fetchInventory = async () => {
+    try {
+      const res = await apiHelper.get("/implement-purchase/inventory");
+      setRows(Array.isArray(res.data?.data) ? res.data.data : res.data || []);
+    } catch (err) {
+      console.log(err);
+      setRows([]);
+    }
+  };
 
   const filteredRows = useMemo(() => {
     let result = rows;
@@ -146,6 +147,12 @@ const ImplementInventory: React.FC = () => {
   const indexOfLastItem = currentPage * rowsPerPage;
   const indexOfFirstItem = indexOfLastItem - rowsPerPage;
   const currentItems = filteredRows.slice(indexOfFirstItem, indexOfLastItem);
+
+  useEffect(() => {
+    if (currentPage > totalPages && totalPages > 0) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
 
   const isAllPageSelected =
     currentItems.length > 0 &&
@@ -391,50 +398,11 @@ const ImplementInventory: React.FC = () => {
             </div>
 
             <div className="order-2 flex justify-center md:w-1/3">
-              <div className="dark:border-dark-700 dark:bg-dark-800 inline-flex items-center space-x-1 rounded-lg border border-gray-200 bg-white p-1 shadow-sm">
-                <button
-                  type="button"
-                  onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-                  disabled={currentPage === 1}
-                  className="dark:hover:bg-dark-700 inline-flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-transparent dark:text-gray-400"
-                >
-                  <ChevronLeftIcon className="size-4" />
-                </button>
-
-                {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
-                  let page;
-                  if (totalPages <= 5) page = i + 1;
-                  else if (currentPage <= 3) page = i + 1;
-                  else if (currentPage >= totalPages - 2)
-                    page = totalPages - 4 + i;
-                  else page = currentPage - 2 + i;
-                  return (
-                    <button
-                      key={page}
-                      type="button"
-                      onClick={() => setCurrentPage(page)}
-                      className={`inline-flex size-8 items-center justify-center rounded-md text-sm font-medium transition-colors ${
-                        page === currentPage
-                          ? "bg-primary-500 text-white"
-                          : "dark:hover:bg-dark-700 text-gray-600 hover:bg-gray-100 dark:text-gray-300"
-                      }`}
-                    >
-                      {page}
-                    </button>
-                  );
-                })}
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-                  }
-                  disabled={currentPage === totalPages}
-                  className="dark:hover:bg-dark-700 inline-flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-transparent dark:text-gray-400"
-                >
-                  <ChevronRightIcon className="size-4" />
-                </button>
-              </div>
+              <SmartPagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+              />
             </div>
 
             <div className="order-3 flex items-center justify-center text-sm text-gray-500 select-none md:w-1/3 md:justify-end dark:text-gray-400">

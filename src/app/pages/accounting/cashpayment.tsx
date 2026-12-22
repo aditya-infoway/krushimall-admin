@@ -3,18 +3,13 @@ import {
   ChevronLeft,
   ChevronRight,
   Search,
-  // SlidersHorizontal,
   Check,
   Filter,
   ChevronDown,
   X,
   Plus,
-  // Download,
-  // RefreshCw,
   Trash2,
   Eye,
-  // Edit,
-  // ChevronsUpDown,
 } from "lucide-react";
 import {
   Dialog,
@@ -37,6 +32,7 @@ import { toast } from "sonner";
 import { Listbox } from "@/components/shared/form/StyledListbox";
 type EntryType = "Manual" | "Purchase" | "Lead Cancel";
 import { RiFileExcel2Fill, RiFilePdfFill } from "react-icons/ri";
+import SmartPagination from "@/components/shared/SmartPagination";
 interface CashPayment {
   id: number;
   date: string;
@@ -196,6 +192,13 @@ export default function CashPayment() {
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentItems = filteredRows.slice(indexOfFirstItem, indexOfLastItem);
+
+  useEffect(() => {
+    if (currentPage > totalPages && totalPages > 0) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
   const companyId = Number(localStorage.getItem("companyId"));
 
   const financialYearId = Number(localStorage.getItem("financialYearId"));
@@ -401,26 +404,6 @@ export default function CashPayment() {
       label: `${paddedLabel}${account.balance}`,
     };
   });
-
-  // const handleEdit = (item: CashPayment) => {
-  //   setEditId(item.id);
-  //   setForm({
-  //     type: item.type,
-  //     cashAccount:
-  //       CASH_ACCOUNTS.find((a) => a.value === item.cashAccount) || null,
-  //     voucherNo: item.voucherNo,
-  //     date: item.date ? [new Date(item.date)] : [],
-  //     oppAccount: OPP_ACCOUNTS.find((a) => a.value === item.oppAccount) || null,
-  //     amount: String(item.amount),
-  //     narration: item.narration,
-  //     createdType: item.createdType,
-  //     createdBy: item.createdBy,
-  //     leadNo: item.leadNo || "",
-  //   });
-  //   setPaymentProof(null);
-  //   setErrors({});
-  //   setShowDrawer(true);
-  // };
 
   // Add this after OPP_ACCOUNTS definition
   const LEADS = [
@@ -870,46 +853,11 @@ export default function CashPayment() {
             </div>
 
             <div className="order-2 flex justify-center md:w-1/3">
-              <div className="dark:border-dark-700 dark:bg-dark-800 inline-flex items-center space-x-1 rounded-lg border border-gray-200 bg-white p-1 shadow-sm">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.max(prev - 1, 1))
-                  }
-                  disabled={currentPage === 1}
-                  className="dark:hover:bg-dark-700 inline-flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-transparent dark:text-gray-400"
-                >
-                  <ChevronLeft className="size-4" />
-                </button>
-
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                  (page) => (
-                    <button
-                      key={page}
-                      type="button"
-                      onClick={() => setCurrentPage(page)}
-                      className={`inline-flex size-8 items-center justify-center rounded-md text-sm font-medium transition-colors ${
-                        page === currentPage
-                          ? "bg-primary-500 text-white"
-                          : "dark:hover:bg-dark-700 text-gray-600 hover:bg-gray-100 dark:text-gray-300"
-                      }`}
-                    >
-                      {page}
-                    </button>
-                  ),
-                )}
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-                  }
-                  disabled={currentPage === totalPages}
-                  className="dark:hover:bg-dark-700 inline-flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-transparent dark:text-gray-400"
-                >
-                  <ChevronRight className="size-4" />
-                </button>
-              </div>
+              <SmartPagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+              />
             </div>
 
             <div className="order-3 flex items-center justify-center text-sm text-gray-500 select-none md:w-1/3 md:justify-end dark:text-gray-400">
@@ -1122,7 +1070,7 @@ export default function CashPayment() {
                     </div>
                   )}
                 </div>
-                   <div className="border-t border-dashed border-blue-300 dark:border-blue-700" />
+                <div className="border-t border-dashed border-blue-300 dark:border-blue-700" />
                 {/* Row 1: Cash Account | Voucher No | Date */}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   <div>
@@ -1280,7 +1228,7 @@ export default function CashPayment() {
                     className="dark:border-dark-500 dark:bg-dark-600 w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm"
                   />
                 </div>
-   <div className="border-t border-dashed border-blue-300 dark:border-blue-700" />
+                <div className="border-t border-dashed border-blue-300 dark:border-blue-700" />
                 {/* Row 4: Payment Proof (Image / PDF) */}
                 <PaymentProofDropzone
                   file={paymentProof}

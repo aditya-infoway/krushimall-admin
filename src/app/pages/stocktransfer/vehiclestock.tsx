@@ -26,6 +26,8 @@ import { Table, THead, TBody, Tr, Th, Td } from "@/components/ui/Table";
 import { Button, Checkbox } from "@/components/ui";
 import { Listbox } from "@/components/shared/form/StyledListbox";
 import { Combobox } from "@/components/shared/form/Combobox";
+import SmartPagination from "@/components/shared/SmartPagination";
+
 type VehicleStock = {
   id: number;
   transferNo: string;
@@ -96,8 +98,6 @@ const VehicleStock = () => {
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
-  
-  
 
   const [selectedBranchFilter, setSelectedBranchFilter] = useState("All");
   const [selectedChassisFilter, setSelectedChassisFilter] = useState("All");
@@ -105,28 +105,26 @@ const VehicleStock = () => {
     null,
   );
   const [showDetails, setShowDetails] = useState(false);
-const branchOptions = [
-  { id: "All", name: "All Branches" },
+  const branchOptions = [
+    { id: "All", name: "All Branches" },
 
-  ...Array.from(
-    new Map(
-      vehicleStocks
-        .filter((item: any) => item.branch?.branchName)
-        .map((item: any) => [
-          String(item.branch?.id ?? item.branch?.branchName),
-          {
-            id: String(item.branch?.id ?? item.branch?.branchName),
-            name: String(item.branch?.branchName),
-          },
-        ]),
-    ).values(),
-  ),
-];
+    ...Array.from(
+      new Map(
+        vehicleStocks
+          .filter((item: any) => item.branch?.branchName)
+          .map((item: any) => [
+            String(item.branch?.id ?? item.branch?.branchName),
+            {
+              id: String(item.branch?.id ?? item.branch?.branchName),
+              name: String(item.branch?.branchName),
+            },
+          ]),
+      ).values(),
+    ),
+  ];
   const getVehicleStocks = async () => {
     try {
       const response = await apiHelper.get("/vehicle-stock-transfer");
-
-   
 
       setVehicleStocks(response.data);
     } catch (error) {
@@ -193,78 +191,59 @@ const branchOptions = [
 
   const searchText = search.trim().toLowerCase();
 
-const filteredData = vehicleStocks.filter((item: any) => {
-  const branchName =
-    item.branch?.branchName ??
-    item.branchName ??
-    item.branch?.name ??
-    "";
+  const filteredData = vehicleStocks.filter((item: any) => {
+    const branchName =
+      item.branch?.branchName ?? item.branchName ?? item.branch?.name ?? "";
 
-  const modelName =
-    item.model?.modelName ??
-    item.modelName ??
-    "";
+    const modelName = item.model?.modelName ?? item.modelName ?? "";
 
-  const variantName =
-    item.variant?.variantName ??
-    item.variant?.name ??
-    item.variantName ??
-    "";
+    const variantName =
+      item.variant?.variantName ?? item.variant?.name ?? item.variantName ?? "";
 
-  const colourName =
-    item.colour?.colourName ??
-    item.colour?.name ??
-    item.colourName ??
-    "";
+    const colourName =
+      item.colour?.colourName ?? item.colour?.name ?? item.colourName ?? "";
 
- const matchesSearch =
-  !searchText ||
-  String(item.transferNo ?? "")     // <-- FIX: yeh hi actual Stock ID field hai
-    .toLowerCase()
-    .includes(searchText) ||
-  String(item.stockId ?? "")
-    .toLowerCase()
-    .includes(searchText) ||
-  String(item.stockNo ?? "")
-    .toLowerCase()
-    .includes(searchText) ||
-  String(item.chassisNo ?? "")
-    .toLowerCase()
-    .includes(searchText) ||
-  String(modelName)
-    .toLowerCase()
-    .includes(searchText) ||
-  String(variantName)
-    .toLowerCase()
-    .includes(searchText) ||
-  String(colourName)
-    .toLowerCase()
-    .includes(searchText) ||
-  String(branchName)
-    .toLowerCase()
-    .includes(searchText);
+    const matchesSearch =
+      !searchText ||
+      String(item.transferNo ?? "") // <-- FIX: yeh hi actual Stock ID field hai
+        .toLowerCase()
+        .includes(searchText) ||
+      String(item.stockId ?? "")
+        .toLowerCase()
+        .includes(searchText) ||
+      String(item.stockNo ?? "")
+        .toLowerCase()
+        .includes(searchText) ||
+      String(item.chassisNo ?? "")
+        .toLowerCase()
+        .includes(searchText) ||
+      String(modelName).toLowerCase().includes(searchText) ||
+      String(variantName).toLowerCase().includes(searchText) ||
+      String(colourName).toLowerCase().includes(searchText) ||
+      String(branchName).toLowerCase().includes(searchText);
 
-const matchesBranch =
-  selectedBranchFilter === "All" ||
-  String(item.branch?.id ?? item.branch?.branchName) ===
-    String(selectedBranchFilter);
-  const matchesChassis =
-    selectedChassisFilter === "All" ||
-    String(item.chassisNo ?? "") ===
-      String(selectedChassisFilter);
+    const matchesBranch =
+      selectedBranchFilter === "All" ||
+      String(item.branch?.id ?? item.branch?.branchName) ===
+        String(selectedBranchFilter);
+    const matchesChassis =
+      selectedChassisFilter === "All" ||
+      String(item.chassisNo ?? "") === String(selectedChassisFilter);
 
-  return (
-    matchesSearch &&
-    matchesBranch &&
-    matchesChassis
-  );
-});
+    return matchesSearch && matchesBranch && matchesChassis;
+  });
 
   const totalItems = filteredData.length;
   const totalPages = Math.ceil(totalItems / itemsPerPage);
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentItems = filteredData.slice(indexOfFirstItem, indexOfLastItem);
+
+  useEffect(() => {
+    if (currentPage > totalPages && totalPages > 0) {
+      setCurrentPage(totalPages);
+    }
+  }, [filteredData, currentPage, totalPages]);
 
   const isAllPageSelected =
     currentItems.length > 0 &&
@@ -366,22 +345,22 @@ const matchesBranch =
               <span className="dark:text-dark-200 text-sm font-medium text-gray-700">
                 Branch
               </span>
-             <Combobox
-    data={branchOptions}
-    value={
-      branchOptions.find(
-        (option: any) =>
-          String(option.id) === String(selectedBranchFilter),
-      ) || branchOptions[0]
-    }
-    onChange={(option: any) => {
-      setSelectedBranchFilter(option?.id || "All");
-      setCurrentPage(1);
-    }}
-    displayField="name"
-    searchFields={["name"]}
-    placeholder="Select Branch"
-  />
+              <Combobox
+                data={branchOptions}
+                value={
+                  branchOptions.find(
+                    (option: any) =>
+                      String(option.id) === String(selectedBranchFilter),
+                  ) || branchOptions[0]
+                }
+                onChange={(option: any) => {
+                  setSelectedBranchFilter(option?.id || "All");
+                  setCurrentPage(1);
+                }}
+                displayField="name"
+                searchFields={["name"]}
+                placeholder="Select Branch"
+              />
             </div>
             <div className="flex flex-col gap-1">
               <span className="dark:text-dark-200 text-sm font-medium text-gray-700">
@@ -622,7 +601,7 @@ const matchesBranch =
                     leaveTo="transform opacity-0 scale-95"
                   >
                     <MenuItems
-                        anchor="bottom start"
+                      anchor="bottom start"
                       className="dark:bg-dark-700 dark:border-dark-600 z-200 w-20 space-y-0.5 rounded-lg border border-gray-200 bg-white p-1 shadow-xl ring-1 ring-black/5 [--anchor-gap:6px] focus:outline-none"
                     >
                       {entriesOptions.map((opt) => (
@@ -670,46 +649,11 @@ const matchesBranch =
             </div>
 
             <div className="order-2 flex justify-center md:w-1/3">
-              <div className="dark:border-dark-700 dark:bg-dark-800 inline-flex items-center space-x-1 rounded-lg border border-gray-200 bg-white p-1 shadow-sm">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.max(prev - 1, 1))
-                  }
-                  disabled={currentPage === 1}
-                  className="dark:hover:bg-dark-700 inline-flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-transparent dark:text-gray-400"
-                >
-                  <ChevronLeftIcon className="size-4" />
-                </button>
-
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                  (page) => (
-                    <button
-                      key={page}
-                      type="button"
-                      onClick={() => setCurrentPage(page)}
-                      className={`inline-flex size-8 items-center justify-center rounded-md text-sm font-medium transition-colors ${
-                        page === currentPage
-                          ? "bg-primary-500 text-white"
-                          : "dark:hover:bg-dark-700 text-gray-600 hover:bg-gray-100 dark:text-gray-300"
-                      }`}
-                    >
-                      {page}
-                    </button>
-                  ),
-                )}
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-                  }
-                  disabled={currentPage === totalPages}
-                  className="dark:hover:bg-dark-700 inline-flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-transparent dark:text-gray-400"
-                >
-                  <ChevronRightIcon className="size-4" />
-                </button>
-              </div>
+              <SmartPagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+              />
             </div>
 
             <div className="order-3 flex items-center justify-center text-sm text-gray-500 select-none md:w-1/3 md:justify-end dark:text-gray-400">

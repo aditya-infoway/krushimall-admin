@@ -1629,7 +1629,7 @@ const SparePartsPurchaseBill: React.FC = () => {
           setSpareSearch("");
         }}
         title="Select Spare Part"
-        widthClass="max-w-3xl"
+        widthClass="max-w-7xl"
       >
         <div className="relative mb-4">
           <MagnifyingGlassIcon className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400" />

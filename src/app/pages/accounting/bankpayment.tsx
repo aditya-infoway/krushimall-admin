@@ -5,14 +5,11 @@ import {
   ChevronDown,
   X,
   Plus,
-  // Download,
   Trash2,
-  // Edit,
-  // ChevronsUpDown,
   ChevronLeft,
   ChevronRight,
   Check,
-    Eye,   
+  Eye,
 } from "lucide-react";
 import {
   Dialog,
@@ -33,6 +30,8 @@ import { Input, Radio, Textarea, Checkbox } from "@/components/ui";
 import apiHelper from "@/utils/apiHelper";
 import { toast } from "sonner";
 import { Listbox } from "@/components/shared/form/StyledListbox";
+import SmartPagination from "@/components/shared/SmartPagination";
+
 type EntryType = "Manual" | "Purchase" | "Lead Cancel";
 type PaymentMode = "NEFT" | "RTGS" | "IMPS" | "Cheque" | "UPI";
 import { RiFileExcel2Fill, RiFilePdfFill } from "react-icons/ri";
@@ -79,7 +78,7 @@ interface BankPayment {
   leadNo?: string;
   bankAccount: string; // Add this
   oppAccount: string;
-    paymentProof?: string | null; 
+  paymentProof?: string | null;
 }
 
 const BANK_ACCOUNTS = [
@@ -173,7 +172,7 @@ export default function BankPayment() {
   const [showFilterBar, setShowFilterBar] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [purchaseType, setPurchaseType] = useState<any>(null);
-    const [paymentProof, setPaymentProof] = useState<File | null>(null);
+  const [paymentProof, setPaymentProof] = useState<File | null>(null);
   // Filter states
   const [filterType, setFilterType] = useState("All");
   const [filterDateFrom, setFilterDateFrom] = useState<any>(null);
@@ -220,6 +219,13 @@ export default function BankPayment() {
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentItems = filteredRows.slice(indexOfFirstItem, indexOfLastItem);
+
+  useEffect(() => {
+    if (currentPage > totalPages && totalPages > 0) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
   const [bankAccounts, setBankAccounts] = useState<any[]>([]);
   const [oppAccounts, setOppAccounts] = useState<any[]>([]);
   const companyId = Number(localStorage.getItem("companyId"));
@@ -428,7 +434,7 @@ export default function BankPayment() {
     setPurchaseType(null);
     setPurchaseBill(null);
     setPurchaseBills([]);
-      setPaymentProof(null);
+    setPaymentProof(null);
     setErrors({});
     await getVoucherNo();
 
@@ -490,7 +496,7 @@ export default function BankPayment() {
       toast.error("Company or financial year is not selected");
       return;
     }
-     try {
+    try {
       const formData = new FormData();
 
       // DatePicker kabhi array deta hai, kabhi Date
@@ -627,12 +633,16 @@ export default function BankPayment() {
       console.log(err);
     }
   };
-    const FILE_BASE_URL = String(
+  const FILE_BASE_URL = String(
     import.meta.env.VITE_API_URL || "http://localhost:5001",
   ).replace(/\/api\/?$/, "");
 
   const handleViewProof = (proofPath: string) => {
-    window.open(`${FILE_BASE_URL}${proofPath}`, "_blank", "noopener,noreferrer");
+    window.open(
+      `${FILE_BASE_URL}${proofPath}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
   };
   return (
     <div className="relative min-h-screen space-y-6 p-4 pb-28 text-gray-900 md:p-6 dark:text-gray-100">
@@ -904,7 +914,7 @@ export default function BankPayment() {
                     <td className="px-3 py-3 text-sm whitespace-nowrap text-gray-500 dark:text-gray-400">
                       {item.createdBy}
                     </td>
-                                     <td className="px-3 py-3 text-center whitespace-nowrap">
+                    <td className="px-3 py-3 text-center whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => handleViewProof(item.paymentProof!)}
@@ -997,46 +1007,11 @@ export default function BankPayment() {
             </div>
 
             <div className="order-2 flex justify-center md:w-1/3">
-              <div className="dark:border-dark-700 dark:bg-dark-800 inline-flex items-center space-x-1 rounded-lg border border-gray-200 bg-white p-1 shadow-sm">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.max(prev - 1, 1))
-                  }
-                  disabled={currentPage === 1}
-                  className="dark:hover:bg-dark-700 inline-flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-transparent dark:text-gray-400"
-                >
-                  <ChevronLeft className="size-4" />
-                </button>
-
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                  (page) => (
-                    <button
-                      key={page}
-                      type="button"
-                      onClick={() => setCurrentPage(page)}
-                      className={`inline-flex size-8 items-center justify-center rounded-md text-sm font-medium transition-colors ${
-                        page === currentPage
-                          ? "bg-primary-500 text-white"
-                          : "dark:hover:bg-dark-700 text-gray-600 hover:bg-gray-100 dark:text-gray-300"
-                      }`}
-                    >
-                      {page}
-                    </button>
-                  ),
-                )}
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-                  }
-                  disabled={currentPage === totalPages}
-                  className="dark:hover:bg-dark-700 inline-flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-transparent dark:text-gray-400"
-                >
-                  <ChevronRight className="size-4" />
-                </button>
-              </div>
+              <SmartPagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+              />
             </div>
 
             <div className="order-3 flex items-center justify-center text-sm text-gray-500 select-none md:w-1/3 md:justify-end dark:text-gray-400">
@@ -1254,7 +1229,7 @@ export default function BankPayment() {
                     )}
                   </div>
                 </div>
-                  <div className="border-t border-dashed border-blue-300 dark:border-blue-700" />
+                <div className="border-t border-dashed border-blue-300 dark:border-blue-700" />
                 {/* Bank Account with Combobox */}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   <div>
@@ -1519,8 +1494,8 @@ export default function BankPayment() {
                     className="dark:border-dark-500 dark:bg-dark-600 w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm"
                   />
                 </div>
-                  <div className="border-t border-dashed border-blue-300 dark:border-blue-700" />
-                                {/* Payment Proof (Image / PDF) */}
+                <div className="border-t border-dashed border-blue-300 dark:border-blue-700" />
+                {/* Payment Proof (Image / PDF) */}
                 <PaymentProofDropzone
                   file={paymentProof}
                   onChange={setPaymentProof}

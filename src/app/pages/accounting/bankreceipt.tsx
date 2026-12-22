@@ -7,7 +7,7 @@ import {
   Plus,
   Printer,
   Trash2,
-  Eye, 
+  Eye,
   ChevronLeft,
   ChevronRight,
   Check,
@@ -38,6 +38,7 @@ type EntryType =
 import { Combobox } from "@/components/shared/form/Combobox";
 type PaymentType = "NEFT" | "RTGS" | "IMPS" | "Cheque" | "UPI";
 import { Listbox } from "@/components/shared/form/StyledListbox";
+import SmartPagination from "@/components/shared/SmartPagination";
 interface BankReceipt {
   id: number;
   date: string;
@@ -55,7 +56,7 @@ interface BankReceipt {
   createdBy: string;
   leadNo?: string;
   jobCardNo?: string;
-   paymentProof?: string | null;
+  paymentProof?: string | null;
 }
 
 const PAYMENT_TYPES = [
@@ -227,6 +228,13 @@ export default function BankReceipt() {
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentItems = filteredRows.slice(indexOfFirstItem, indexOfLastItem);
+
+  useEffect(() => {
+    if (currentPage > totalPages && totalPages > 0) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
   const [bankAccounts, setBankAccounts] = useState<any[]>([]);
   const [oppAccounts, setOppAccounts] = useState<any[]>([]);
   const companyId = Number(localStorage.getItem("companyId"));
@@ -440,7 +448,7 @@ export default function BankReceipt() {
           createdType: item.createdType,
           createdBy: item.createdBy,
           leadNo: item.lead,
-               paymentProof: item.paymentProof, 
+          paymentProof: item.paymentProof,
         })),
       );
     } catch (err) {
@@ -471,7 +479,7 @@ export default function BankReceipt() {
   const handleAdd = async () => {
     setEditId(null);
     setErrors({});
-      setPaymentProof(null);
+    setPaymentProof(null);
     setForm({
       ...initialForm,
 
@@ -525,7 +533,7 @@ export default function BankReceipt() {
       toast.error("Company or financial year is not selected");
       return;
     }
-       try {
+    try {
       const formData = new FormData();
 
       // DatePicker kabhi array deta hai, kabhi Date
@@ -708,12 +716,16 @@ export default function BankReceipt() {
       console.log(err);
     }
   };
-    const FILE_BASE_URL = String(
+  const FILE_BASE_URL = String(
     import.meta.env.VITE_API_URL || "http://localhost:5001",
   ).replace(/\/api\/?$/, "");
 
   const handleViewProof = (proofPath: string) => {
-    window.open(`${FILE_BASE_URL}${proofPath}`, "_blank", "noopener,noreferrer");
+    window.open(
+      `${FILE_BASE_URL}${proofPath}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
   };
   return (
     <div className="relative min-h-screen space-y-6 p-4 pb-28 text-gray-900 md:p-6 dark:text-gray-100">
@@ -989,7 +1001,7 @@ export default function BankReceipt() {
                     <td className="px-3 py-3 text-sm whitespace-nowrap text-gray-500 dark:text-gray-400">
                       {item.createdBy}
                     </td>
-                                    <td className="px-3 py-3 text-center whitespace-nowrap">
+                    <td className="px-3 py-3 text-center whitespace-nowrap">
                       <div className="flex items-center justify-center gap-1">
                         <button
                           type="button"
@@ -1093,46 +1105,11 @@ export default function BankReceipt() {
             </div>
 
             <div className="order-2 flex justify-center md:w-1/3">
-              <div className="dark:border-dark-700 dark:bg-dark-800 inline-flex items-center space-x-1 rounded-lg border border-gray-200 bg-white p-1 shadow-sm">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.max(prev - 1, 1))
-                  }
-                  disabled={currentPage === 1}
-                  className="dark:hover:bg-dark-700 inline-flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-transparent dark:text-gray-400"
-                >
-                  <ChevronLeft className="size-4" />
-                </button>
-
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                  (page) => (
-                    <button
-                      key={page}
-                      type="button"
-                      onClick={() => setCurrentPage(page)}
-                      className={`inline-flex size-8 items-center justify-center rounded-md text-sm font-medium transition-colors ${
-                        page === currentPage
-                          ? "bg-primary-500 text-white"
-                          : "dark:hover:bg-dark-700 text-gray-600 hover:bg-gray-100 dark:text-gray-300"
-                      }`}
-                    >
-                      {page}
-                    </button>
-                  ),
-                )}
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-                  }
-                  disabled={currentPage === totalPages}
-                  className="dark:hover:bg-dark-700 inline-flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-transparent dark:text-gray-400"
-                >
-                  <ChevronRight className="size-4" />
-                </button>
-              </div>
+              <SmartPagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+              />
             </div>
 
             <div className="order-3 flex items-center justify-center text-sm text-gray-500 select-none md:w-1/3 md:justify-end dark:text-gray-400">
@@ -1292,7 +1269,7 @@ export default function BankReceipt() {
                         searchFields={["quotationNo", "customerName", "mobile"]}
                         error={errors.leadNo}
                         columns={leadColumns}
-                          mobileTableScroll
+                        mobileTableScroll
                       />
                       {selectedLead &&
                         selectedLead.pendingAmount !== null &&
@@ -1320,7 +1297,7 @@ export default function BankReceipt() {
                       />
                     )} */}
                 </div>
-                  <div className="border-t border-dashed border-blue-300 dark:border-blue-700" />
+                <div className="border-t border-dashed border-blue-300 dark:border-blue-700" />
                 {/* Bank Account with Combobox */}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   <div>
@@ -1586,8 +1563,8 @@ export default function BankReceipt() {
                     className="dark:border-dark-500 dark:bg-dark-600 w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm"
                   />
                 </div>
-                  <div className="border-t border-dashed border-blue-300 dark:border-blue-700" />
-                                {/* Row 4: Payment Proof (Image / PDF) */}
+                <div className="border-t border-dashed border-blue-300 dark:border-blue-700" />
+                {/* Row 4: Payment Proof (Image / PDF) */}
                 <PaymentProofDropzone
                   file={paymentProof}
                   onChange={setPaymentProof}

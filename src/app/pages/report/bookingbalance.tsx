@@ -1,4 +1,4 @@
-import React, { useState,useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import {
   // DocumentArrowDownIcon,
   ArrowPathIcon,
@@ -61,9 +61,11 @@ const BookingBalance: React.FC = () => {
   const [collapsed, setCollapsed] = useState(false);
 
   // Sample table data (empty for now)
-const [tableData, setTableData] = useState<BookingRow[]>([]);
+  const [tableData, setTableData] = useState<BookingRow[]>([]);
 
-const [modelAnalysisData, setModelAnalysisData] = useState<ModelAnalysisRow[]>([]);
+  const [modelAnalysisData, setModelAnalysisData] = useState<
+    ModelAnalysisRow[]
+  >([]);
 
   const totalLeads = modelAnalysisData.reduce(
     (sum, row) => sum + row.totalLead,
@@ -84,13 +86,13 @@ const [modelAnalysisData, setModelAnalysisData] = useState<ModelAnalysisRow[]>([
 
   // Summary data
 
-const [summaryData, setSummaryData] = useState({
-  invoiceAmount: "0.00",
-  pendingAmount: "0.00",
-  receivedAmount: "0.00",
-});
+  const [summaryData, setSummaryData] = useState({
+    invoiceAmount: "0.00",
+    pendingAmount: "0.00",
+    receivedAmount: "0.00",
+  });
 
-const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   // Pagination
   const totalItems = tableData.length;
@@ -98,37 +100,37 @@ const [loading, setLoading] = useState(false);
   const indexOfLastItem = currentPage * rowsPerPage;
   const indexOfFirstItem = indexOfLastItem - rowsPerPage;
   const currentItems = tableData.slice(indexOfFirstItem, indexOfLastItem);
-const fetchBookingBalance = async () => {
-  try {
-    setLoading(true);
+  const fetchBookingBalance = async () => {
+    try {
+      setLoading(true);
 
-    const response = await apiHelper.get("/leads/booking-balance");
+      const response = await apiHelper.get("/leads/booking-balance");
 
-    // apiHelper interceptor unwraps to response.data.data,
-    // so everything backend sends must live under "data".
-    // Backend now returns: { summary, modelAnalysis, rows }
-    const payload = response.data || {};
+      // apiHelper interceptor unwraps to response.data.data,
+      // so everything backend sends must live under "data".
+      // Backend now returns: { summary, modelAnalysis, rows }
+      const payload = response.data || {};
 
-    setTableData(payload.rows || []);
+      setTableData(payload.rows || []);
 
-    setSummaryData(
-      payload.summary || {
-        invoiceAmount: "0.00",
-        pendingAmount: "0.00",
-        receivedAmount: "0.00",
-      },
-    );
+      setSummaryData(
+        payload.summary || {
+          invoiceAmount: "0.00",
+          pendingAmount: "0.00",
+          receivedAmount: "0.00",
+        },
+      );
 
-    setModelAnalysisData(payload.modelAnalysis || []);
-  } catch (error) {
-    console.log(error);
-  } finally {
-    setLoading(false);
-  }
-};
-useEffect(() => {
-  fetchBookingBalance();
-}, []);
+      setModelAnalysisData(payload.modelAnalysis || []);
+    } catch (error) {
+      console.log(error);
+    } finally {
+      setLoading(false);
+    }
+  };
+  useEffect(() => {
+    fetchBookingBalance();
+  }, []);
   return (
     <div className="dark:bg-dark-800 min-h-screen bg-gray-50 p-3 sm:p-4 lg:p-5 xl:p-6">
       <div className="mx-auto w-full max-w-[1920px]">
@@ -365,7 +367,7 @@ useEffect(() => {
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-sm">
                   <thead className="dark:bg-dark-600 bg-gray-50 whitespace-nowrap">
-                    <tr className=" whitespace-nowrap">
+                    <tr className="whitespace-nowrap">
                       <th className="px-3 py-3 text-left text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400">
                         #
                       </th>
@@ -430,15 +432,17 @@ useEffect(() => {
                       currentItems.map((row, index) => (
                         <tr
                           key={index}
-                          className="dark:hover:bg-dark-600 transition-colors hover:bg-gray-50 whitespace-nowrap"
+                          className="dark:hover:bg-dark-600 whitespace-nowrap transition-colors hover:bg-gray-50"
                         >
                           <td className="px-3 py-2.5 text-gray-500 dark:text-gray-400">
                             {row.sr}
                           </td>
                           <td className="px-3 py-2.5 text-gray-900 dark:text-white">
                             {row.leadDate
-  ? new Date(row.leadDate).toLocaleDateString("en-IN")
-  : "-"}
+                              ? new Date(row.leadDate).toLocaleDateString(
+                                  "en-IN",
+                                )
+                              : "-"}
                           </td>
                           <td className="px-3 py-2.5 text-gray-900 dark:text-white">
                             {row.leadId}
@@ -447,10 +451,11 @@ useEffect(() => {
                             {row.dmsEnquiryNo}
                           </td>
                           <td className="px-3 py-2.5 text-gray-900 dark:text-white">
-                          
                             {row.dmsEnquiryDate
-  ? new Date(row.dmsEnquiryDate).toLocaleDateString("en-IN")
-  : "-"}
+                              ? new Date(row.dmsEnquiryDate).toLocaleDateString(
+                                  "en-IN",
+                                )
+                              : "-"}
                           </td>
                           <td className="px-3 py-2.5 text-gray-900 dark:text-white">
                             {row.customerName}

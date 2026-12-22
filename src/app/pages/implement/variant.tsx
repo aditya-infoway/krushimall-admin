@@ -31,6 +31,7 @@ import { Table, THead, TBody, Tr, Th, Td } from "@/components/ui/Table";
 import { Listbox } from "@/components/shared/form/StyledListbox";
 import { Combobox } from "@/components/shared/form/Combobox";
 
+
 // ─── API endpoints (apne backend ke hisaab se yahin badlo) ───────────────
 const API = {
   variant: "/implement-variant-master", // ⚠️ naya endpoint (purana /implement-variant pricing wala hai, usse mat milana)
@@ -449,11 +450,11 @@ export default function CreateImplementVariant() {
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentItems = filteredData.slice(indexOfFirstItem, indexOfLastItem);
 
-  useEffect(() => {
-    if (currentPage > totalPages && totalPages > 0) {
-      setCurrentPage(totalPages);
-    }
-  }, [filteredData, currentPage, totalPages]);
+useEffect(() => {
+  if (currentPage > totalPages && totalPages > 0) {
+    setCurrentPage(totalPages);
+  }
+}, [filteredData, currentPage, totalPages]);
 
   const isAllPageSelected =
     currentItems.length > 0 &&

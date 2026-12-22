@@ -10,6 +10,7 @@ import { Table, THead, TBody, Tr, Th, Td } from "@/components/ui/Table";
 import { Listbox } from "@/components/shared/form/StyledListbox";
 import apiHelper from "@/utils/apiHelper";
 import { useNavigate } from "react-router-dom";
+import SmartPagination from "@/components/shared/SmartPagination";
 
 // ---------- Types ----------
 interface AccessoriesAllotRow {
@@ -65,7 +66,7 @@ const AccessoriesAllot: React.FC = () => {
   const fetchAccessoriesAllot = async () => {
     try {
       const res = await apiHelper.get("/orders/accessories-allot");
-    
+
       setRows(res.data || []);
     } catch (error: any) {
       console.error(
@@ -111,6 +112,12 @@ const AccessoriesAllot: React.FC = () => {
   const indexOfFirstItem = indexOfLastItem - rowsPerPage;
   const currentItems = filteredRows.slice(indexOfFirstItem, indexOfLastItem);
 
+  useEffect(() => {
+    if (currentPage > totalPages && totalPages > 0) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
   // Handle status completion
   const handleComplete = async (id: number) => {
     try {
@@ -126,9 +133,9 @@ const AccessoriesAllot: React.FC = () => {
   };
 
   // Handle view action
-const handleView = (item: AccessoriesAllotRow) => {
-  navigate(`/allot/accessories-allot/${item.id}`);
-};
+  const handleView = (item: AccessoriesAllotRow) => {
+    navigate(`/allot/accessories-allot/${item.id}`);
+  };
 
   return (
     <div className="relative min-h-screen space-y-6 p-4 pb-28 text-gray-900 md:p-6 dark:text-gray-100">
@@ -248,7 +255,7 @@ const handleView = (item: AccessoriesAllotRow) => {
                   <Td>
                     <button
                       onClick={() => handleView(item)}
-                      className="text-primary-500 hover:text-primary-600 transition-colors cursor-pointer" 
+                      className="text-primary-500 hover:text-primary-600 cursor-pointer transition-colors"
                       title="View details"
                     >
                       <EyeIcon className="size-5" />
@@ -304,56 +311,11 @@ const handleView = (item: AccessoriesAllotRow) => {
             </div>
 
             <div className="order-2 flex justify-center md:w-1/3">
-              <div className="dark:border-dark-700 dark:bg-dark-800 inline-flex items-center space-x-1 rounded-lg border border-gray-200 bg-white p-1 shadow-sm">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.max(prev - 1, 1))
-                  }
-                  disabled={currentPage === 1}
-                  className="dark:hover:bg-dark-700 inline-flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-transparent dark:text-gray-400"
-                >
-                  <ChevronLeftIcon className="size-4" />
-                </button>
-
-                {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
-                  let page;
-                  if (totalPages <= 5) {
-                    page = i + 1;
-                  } else if (currentPage <= 3) {
-                    page = i + 1;
-                  } else if (currentPage >= totalPages - 2) {
-                    page = totalPages - 4 + i;
-                  } else {
-                    page = currentPage - 2 + i;
-                  }
-                  return (
-                    <button
-                      key={page}
-                      type="button"
-                      onClick={() => setCurrentPage(page)}
-                      className={`inline-flex size-8 items-center justify-center rounded-md text-sm font-medium transition-colors ${
-                        page === currentPage
-                          ? "bg-primary-500 text-white"
-                          : "dark:hover:bg-dark-700 text-gray-600 hover:bg-gray-100 dark:text-gray-300"
-                      }`}
-                    >
-                      {page}
-                    </button>
-                  );
-                })}
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-                  }
-                  disabled={currentPage === totalPages}
-                  className="dark:hover:bg-dark-700 inline-flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-transparent dark:text-gray-400"
-                >
-                  <ChevronRightIcon className="size-4" />
-                </button>
-              </div>
+              <SmartPagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+              />
             </div>
 
             <div className="order-3 flex items-center justify-center text-sm text-gray-500 select-none md:w-1/3 md:justify-end dark:text-gray-400">

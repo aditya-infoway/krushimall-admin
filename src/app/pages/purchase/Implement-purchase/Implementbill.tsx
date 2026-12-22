@@ -1773,7 +1773,7 @@ const ImplementPurchaseBill: React.FC = () => {
           setImplementSearch("");
         }}
         title="Select Implement"
-        widthClass="max-w-5xl"
+        widthClass="max-w-[1600px]"
       >
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">

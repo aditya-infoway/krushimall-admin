@@ -28,8 +28,8 @@ import { ConfirmModal } from "@/components/shared/ConfirmModal";
 import { Button, Checkbox } from "@/components/ui";
 import { Table, THead, TBody, Tr, Th, Td } from "@/components/ui/Table";
 import { Combobox } from "@/components/shared/form/Combobox";
-import { ArrowUpTrayIcon } from "@heroicons/react/24/outline"; // existing heroicons import me ArrowUpTrayIcon add kar do
-import ImportImplementWebsiteVariantsModal from "./implement-website-varaint/components/ImportImplementWebsiteVariantsModal"; // apna path
+import { ArrowUpTrayIcon } from "@heroicons/react/24/outline"; 
+import ImportImplementWebsiteVariantsModal from "./implement-website-varaint/components/ImportImplementWebsiteVariantsModal"; 
 // ----------------------------------------------------------------------
 // ⚠️ Apne backend ke hisaab se yahin badlo
 // ----------------------------------------------------------------------

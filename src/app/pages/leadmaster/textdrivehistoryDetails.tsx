@@ -23,6 +23,7 @@ import apiHelper from "@/utils/apiHelper";
 import { Page } from "@/components/shared/Page";
 
 import { Button, Card } from "@/components/ui";
+import SmartPagination from "@/components/shared/SmartPagination";
 
 // --------------------------------------------
 const entriesOptions = [
@@ -135,48 +136,52 @@ export default function TestDriveHistoryDetails() {
   // PAGINATION
   // ------------------------------------------
 
- // ------------------------------------------
-// SEARCH
-// ------------------------------------------
+  // ------------------------------------------
+  // SEARCH
+  // ------------------------------------------
 
-const searchText = search.trim().toLowerCase();
+  const searchText = search.trim().toLowerCase();
 
-const filteredHistory = history.filter((item) => {
-  return (
-    String(item.model?.modelName ?? "")
-      .toLowerCase()
-      .includes(searchText) ||
-    String(item.showroomVariant?.variantName ?? "")
-      .toLowerCase()
-      .includes(searchText) ||
-    String(item.colour?.colourName ?? "")
-      .toLowerCase()
-      .includes(searchText) ||
-    String(item.licenceNo ?? "")
-      .toLowerCase()
-      .includes(searchText) ||
-    String(item.placeOfTestDrive ?? "")
-      .toLowerCase()
-      .includes(searchText)
-  );
-});
+  const filteredHistory = history.filter((item) => {
+    return (
+      String(item.model?.modelName ?? "")
+        .toLowerCase()
+        .includes(searchText) ||
+      String(item.showroomVariant?.variantName ?? "")
+        .toLowerCase()
+        .includes(searchText) ||
+      String(item.colour?.colourName ?? "")
+        .toLowerCase()
+        .includes(searchText) ||
+      String(item.licenceNo ?? "")
+        .toLowerCase()
+        .includes(searchText) ||
+      String(item.placeOfTestDrive ?? "")
+        .toLowerCase()
+        .includes(searchText)
+    );
+  });
 
-// ------------------------------------------
-// PAGINATION
-// ------------------------------------------
+  // ------------------------------------------
+  // PAGINATION
+  // ------------------------------------------
 
-const totalItems = filteredHistory.length;
+  const totalItems = filteredHistory.length;
 
-const totalPages = Math.ceil(totalItems / itemsPerPage);
+  const totalPages = Math.ceil(totalItems / itemsPerPage);
 
-const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfLastItem = currentPage * itemsPerPage;
 
-const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
 
-const currentItems = filteredHistory.slice(
-  indexOfFirstItem,
-  indexOfLastItem,
-);
+  const currentItems = filteredHistory.slice(indexOfFirstItem, indexOfLastItem);
+
+  useEffect(() => {
+    if (currentPage > totalPages && totalPages > 0) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
   // ------------------------------------------
   // VIEW QUOTATION
   // ------------------------------------------
@@ -455,7 +460,7 @@ const currentItems = filteredHistory.slice(
                     leaveTo="transform opacity-0 scale-95"
                   >
                     <MenuItems
-                        anchor="bottom start"
+                      anchor="bottom start"
                       className="dark:border-dark-600 dark:bg-dark-700 z-200 w-20 space-y-0.5 rounded-lg border border-gray-200 bg-white p-1 shadow-xl focus:outline-none"
                     >
                       {entriesOptions.map((option) => (
@@ -491,57 +496,11 @@ const currentItems = filteredHistory.slice(
               {/* PAGE BUTTONS */}
 
               <div className="order-2 flex justify-center md:w-1/3">
-                <div className="dark:border-dark-700 dark:bg-dark-800 inline-flex items-center space-x-1 rounded-lg border border-gray-200 bg-white p-1 shadow-sm">
-                  {/* PREVIOUS */}
-
-                  <button
-                    type="button"
-                    disabled={currentPage === 1}
-                    onClick={() =>
-                      setCurrentPage((previous) => Math.max(previous - 1, 1))
-                    }
-                    className="dark:hover:bg-dark-700 inline-flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 dark:text-gray-400"
-                  >
-                    <ChevronLeftIcon className="size-4" />
-                  </button>
-
-                  {/* PAGE NUMBERS */}
-
-                  {Array.from(
-                    {
-                      length: totalPages,
-                    },
-                    (_, index) => index + 1,
-                  ).map((page) => (
-                    <button
-                      key={page}
-                      type="button"
-                      onClick={() => setCurrentPage(page)}
-                      className={`inline-flex size-8 items-center justify-center rounded-md text-sm font-medium ${
-                        currentPage === page
-                          ? "bg-primary-500 text-white"
-                          : "dark:hover:bg-dark-700 text-gray-600 hover:bg-gray-100 dark:text-gray-300"
-                      }`}
-                    >
-                      {page}
-                    </button>
-                  ))}
-
-                  {/* NEXT */}
-
-                  <button
-                    type="button"
-                    disabled={currentPage === totalPages}
-                    onClick={() =>
-                      setCurrentPage((previous) =>
-                        Math.min(previous + 1, totalPages),
-                      )
-                    }
-                    className="dark:hover:bg-dark-700 inline-flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 dark:text-gray-400"
-                  >
-                    <ChevronRightIcon className="size-4" />
-                  </button>
-                </div>
+                <SmartPagination
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  onPageChange={setCurrentPage}
+                />
               </div>
 
               {/* ENTRY INFORMATION */}

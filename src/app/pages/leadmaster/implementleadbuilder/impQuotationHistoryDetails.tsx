@@ -6,7 +6,7 @@ import {
   ArrowDownTrayIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
-  MagnifyingGlassIcon
+  MagnifyingGlassIcon,
 } from "@heroicons/react/24/outline";
 import {
   Menu,
@@ -24,6 +24,7 @@ import apiHelper from "@/utils/apiHelper";
 import { Page } from "@/components/shared/Page";
 
 import { Button, Card } from "@/components/ui";
+import SmartPagination from "@/components/shared/SmartPagination";
 
 // --------------------------------------------
 const entriesOptions = [
@@ -63,7 +64,7 @@ interface HistoryItem {
 
 export default function ImplementQuotationHistoryDetails() {
   const navigate = useNavigate();
- const [search, setSearch] = useState("");
+  const [search, setSearch] = useState("");
   const { id } = useParams();
 
   const [customer, setCustomer] = useState<CustomerDetails>({
@@ -86,7 +87,9 @@ export default function ImplementQuotationHistoryDetails() {
     try {
       setLoading(true);
 
-const response = await apiHelper.get(`/implement-leads/quotation-history/${id}`);
+      const response = await apiHelper.get(
+        `/implement-leads/quotation-history/${id}`,
+      );
 
       console.log("QUOTATION DETAILS:", response);
 
@@ -117,62 +120,70 @@ const response = await apiHelper.get(`/implement-leads/quotation-history/${id}`)
   // PAGINATION
   // ------------------------------------------
 
-// ------------------------------------------
-// SEARCH
-// ------------------------------------------
+  // ------------------------------------------
+  // SEARCH
+  // ------------------------------------------
 
-const searchText = search.trim().toLowerCase();
-const filteredHistory = history.filter((item) => {
-  return [
-    item.quotationNo,
-    item.categoryName,
-    item.brandName,
-    item.modelName,
-    item.variantName,
-    item.colourName,
-  ].some((f) => String(f ?? "").toLowerCase().includes(searchText));
-});
+  const searchText = search.trim().toLowerCase();
+  const filteredHistory = history.filter((item) => {
+    return [
+      item.quotationNo,
+      item.categoryName,
+      item.brandName,
+      item.modelName,
+      item.variantName,
+      item.colourName,
+    ].some((f) =>
+      String(f ?? "")
+        .toLowerCase()
+        .includes(searchText),
+    );
+  });
 
-// ------------------------------------------
-// PAGINATION
-// ------------------------------------------
+  // ------------------------------------------
+  // PAGINATION
+  // ------------------------------------------
 
-const totalItems = filteredHistory.length;
+  const totalItems = filteredHistory.length;
 
-const totalPages = Math.ceil(totalItems / itemsPerPage);
+  const totalPages = Math.ceil(totalItems / itemsPerPage);
 
-const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfLastItem = currentPage * itemsPerPage;
 
-const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
 
-const currentItems = filteredHistory.slice(
-  indexOfFirstItem,
-  indexOfLastItem,
-);
+  const currentItems = filteredHistory.slice(indexOfFirstItem, indexOfLastItem);
+
+  useEffect(() => {
+    if (currentPage > totalPages && totalPages > 0) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
   // ------------------------------------------
   // VIEW QUOTATION
   // ------------------------------------------
 
-//   const handleViewQuotation = (item: HistoryItem) => {
-//     if (item.isOriginal) {
-//       // Original quotation
-//       window.open(
-//         `${import.meta.env.VITE_API_URL}/leads/${item.leadId}/quotation`,
-//         "_blank",
-//       );
+  //   const handleViewQuotation = (item: HistoryItem) => {
+  //     if (item.isOriginal) {
+  //       // Original quotation
+  //       window.open(
+  //         `${import.meta.env.VITE_API_URL}/leads/${item.leadId}/quotation`,
+  //         "_blank",
+  //       );
 
-//       return;
-//     }
+  //       return;
+  //     }
 
-//     // Revision quotation
-//     // We will create this PDF API next
-//     window.open(
-//       `${import.meta.env.VITE_API_URL}/leads/${
-//         item.leadId
-//       }/quotation/revision/${item.revisionNo}`,
-//       "_blank",
-//     );
-//   };
+  //     // Revision quotation
+  //     // We will create this PDF API next
+  //     window.open(
+  //       `${import.meta.env.VITE_API_URL}/leads/${
+  //         item.leadId
+  //       }/quotation/revision/${item.revisionNo}`,
+  //       "_blank",
+  //     );
+  //   };
 
   return (
     <Page title="Quotation Revision History">
@@ -228,32 +239,32 @@ const currentItems = filteredHistory.slice(
         </Card>
 
         {/* HISTORY TABLE */}
- <div className="relative w-full max-w-md mb-5">
-        <MagnifyingGlassIcon className="absolute top-1/2 left-3 size-4.5 -translate-y-1/2 text-gray-400" />
-        <input
-          placeholder="Search leads..."
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setCurrentPage(1);
-          }}
-          className="dark:border-dark-500 dark:bg-dark-800 w-full rounded-lg border border-gray-300 bg-white py-2.5 pr-4 pl-10 text-sm outline-none"
-        />
-      </div>
+        <div className="relative mb-5 w-full max-w-md">
+          <MagnifyingGlassIcon className="absolute top-1/2 left-3 size-4.5 -translate-y-1/2 text-gray-400" />
+          <input
+            placeholder="Search leads..."
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setCurrentPage(1);
+            }}
+            className="dark:border-dark-500 dark:bg-dark-800 w-full rounded-lg border border-gray-300 bg-white py-2.5 pr-4 pl-10 text-sm outline-none"
+          />
+        </div>
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left">
               <thead>
                 <tr className="dark:border-dark-500 dark:bg-dark-800 border-b border-gray-200 bg-gray-50 whitespace-nowrap">
-                 <th className="px-4 py-3 font-semibold">Sr. No.</th>
-<th className="px-4 py-3 font-semibold">Quotation No.</th>
-<th className="px-4 py-3 font-semibold">Category</th>
-<th className="px-4 py-3 font-semibold">Brand</th>
-<th className="px-4 py-3 font-semibold">Model</th>
-<th className="px-4 py-3 font-semibold">Variant</th>
-<th className="px-4 py-3 font-semibold">Colour</th>
-<th className="px-4 py-3 font-semibold">Total Amount</th>
-<th className="px-4 py-3 font-semibold">Created By</th>
+                  <th className="px-4 py-3 font-semibold">Sr. No.</th>
+                  <th className="px-4 py-3 font-semibold">Quotation No.</th>
+                  <th className="px-4 py-3 font-semibold">Category</th>
+                  <th className="px-4 py-3 font-semibold">Brand</th>
+                  <th className="px-4 py-3 font-semibold">Model</th>
+                  <th className="px-4 py-3 font-semibold">Variant</th>
+                  <th className="px-4 py-3 font-semibold">Colour</th>
+                  <th className="px-4 py-3 font-semibold">Total Amount</th>
+                  <th className="px-4 py-3 font-semibold">Created By</th>
 
                   {/* <th className="px-4 py-3 font-semibold">Created Date</th> */}
 
@@ -300,7 +311,7 @@ const currentItems = filteredHistory.slice(
 
                       {/* MODEL */}
                       <td className="px-4 py-3">{item.categoryName || "-"}</td>
-<td className="px-4 py-3">{item.brandName || "-"}</td>
+                      <td className="px-4 py-3">{item.brandName || "-"}</td>
 
                       <td className="px-4 py-3">{item.modelName || "-"}</td>
 
@@ -349,7 +360,7 @@ const currentItems = filteredHistory.slice(
                           variant="flat"
                           color="primary"
                           title="Download Quotation"
-                        //   onClick={() => handleViewQuotation(item)}
+                          //   onClick={() => handleViewQuotation(item)}
                         >
                           <ArrowDownTrayIcon className="size-5" />
                         </Button>
@@ -397,7 +408,7 @@ const currentItems = filteredHistory.slice(
                     leaveTo="transform opacity-0 scale-95"
                   >
                     <MenuItems
-                        anchor="bottom start"
+                      anchor="bottom start"
                       className="dark:border-dark-600 dark:bg-dark-700 z-200 w-20 space-y-0.5 rounded-lg border border-gray-200 bg-white p-1 shadow-xl focus:outline-none"
                     >
                       {entriesOptions.map((option) => (
@@ -431,63 +442,15 @@ const currentItems = filteredHistory.slice(
               </div>
 
               {/* PAGE BUTTONS */}
-
               <div className="order-2 flex justify-center md:w-1/3">
-                <div className="dark:border-dark-700 dark:bg-dark-800 inline-flex items-center space-x-1 rounded-lg border border-gray-200 bg-white p-1 shadow-sm">
-                  {/* PREVIOUS */}
-
-                  <button
-                    type="button"
-                    disabled={currentPage === 1}
-                    onClick={() =>
-                      setCurrentPage((previous) => Math.max(previous - 1, 1))
-                    }
-                    className="dark:hover:bg-dark-700 inline-flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 dark:text-gray-400"
-                  >
-                    <ChevronLeftIcon className="size-4" />
-                  </button>
-
-                  {/* PAGE NUMBERS */}
-
-                  {Array.from(
-                    {
-                      length: totalPages,
-                    },
-                    (_, index) => index + 1,
-                  ).map((page) => (
-                    <button
-                      key={page}
-                      type="button"
-                      onClick={() => setCurrentPage(page)}
-                      className={`inline-flex size-8 items-center justify-center rounded-md text-sm font-medium ${
-                        currentPage === page
-                          ? "bg-primary-500 text-white"
-                          : "dark:hover:bg-dark-700 text-gray-600 hover:bg-gray-100 dark:text-gray-300"
-                      }`}
-                    >
-                      {page}
-                    </button>
-                  ))}
-
-                  {/* NEXT */}
-
-                  <button
-                    type="button"
-                    disabled={currentPage === totalPages}
-                    onClick={() =>
-                      setCurrentPage((previous) =>
-                        Math.min(previous + 1, totalPages),
-                      )
-                    }
-                    className="dark:hover:bg-dark-700 inline-flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 dark:text-gray-400"
-                  >
-                    <ChevronRightIcon className="size-4" />
-                  </button>
-                </div>
+                <SmartPagination
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  onPageChange={setCurrentPage}
+                />
               </div>
 
               {/* ENTRY INFORMATION */}
-
               <div className="order-3 flex items-center justify-center text-sm text-gray-500 md:w-1/3 md:justify-end dark:text-gray-400">
                 <span>
                   {indexOfFirstItem + 1}

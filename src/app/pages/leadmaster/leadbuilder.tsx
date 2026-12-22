@@ -1,34 +1,16 @@
 import { Fragment, useState, useEffect } from "react";
 import {
-  // Dialog,
-  // DialogPanel,
   Transition,
-  // TransitionChild,
   Menu,
   MenuButton,
   MenuItems,
   MenuItem,
 } from "@headlessui/react";
 import {
-  // XMarkIcon,
   PencilSquareIcon,
-  TrashIcon,
-  // FunnelIcon,
-  // EllipsisHorizontalIcon,
   MagnifyingGlassIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
   PlusIcon,
-  // DocumentArrowDownIcon,
-  // PrinterIcon,
-  // EyeIcon,
-  // ClockIcon,
-  // CheckCircleIcon,
-  // ChatBubbleLeftIcon,
-  // TruckIcon,
   DocumentTextIcon,
-  // XCircleIcon,
-  // CreditCardIcon,
   PhoneIcon,
   CalendarIcon,
   MapPinIcon,
@@ -44,6 +26,7 @@ import { toast } from "sonner";
 import { ConfirmModal } from "@/components/shared/ConfirmModal";
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { PaymentDrawer } from "./payment";
+import SmartPagination from "@/components/shared/SmartPagination";
 
 type Lead = {
   id: number;
@@ -156,6 +139,13 @@ export default function LeadBuilder() {
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage,
   );
+
+  useEffect(() => {
+    if (currentPage > totalPages && totalPages > 0) {
+      setCurrentPage(totalPages);
+    }
+  }, [filteredData, currentPage, totalPages]);
+
   const fetchLeads = async () => {
     try {
       const res = await apiHelper.get("/leads");
@@ -438,18 +428,20 @@ export default function LeadBuilder() {
                   {/* Process / Billing Column - Vertical buttons (one per row) */}
                   <Td>
                     <div className="flex w-full flex-col gap-1.5">
-                     <button
-  onClick={() => handleCreateOrder(lead.id)}
-  disabled={!!lead.order}
-  title={lead.order ? "Order already created" : "Create Order"}
-  className={`w-full rounded-md border py-0.5 text-[12px] ${
-    lead.order
-      ? "dark:border-dark-500 dark:bg-dark-600 dark:text-dark-300 cursor-not-allowed border-gray-300 bg-gray-300 text-gray-500"
-      : "cursor-pointer border-emerald-500 text-emerald-600"
-  }`}
->
-  {lead.order ? "Order Created" : "Create Order"}
-</button>
+                      <button
+                        onClick={() => handleCreateOrder(lead.id)}
+                        disabled={!!lead.order}
+                        title={
+                          lead.order ? "Order already created" : "Create Order"
+                        }
+                        className={`w-full rounded-md border py-0.5 text-[12px] ${
+                          lead.order
+                            ? "dark:border-dark-500 dark:bg-dark-600 dark:text-dark-300 cursor-not-allowed border-gray-300 bg-gray-300 text-gray-500"
+                            : "cursor-pointer border-emerald-500 text-emerald-600"
+                        }`}
+                      >
+                        {lead.order ? "Order Created" : "Create Order"}
+                      </button>
                       <button
                         onClick={() => handleCreateBooking(lead.id)}
                         className="w-full cursor-pointer rounded-md border border-red-500 py-0.5 text-[12px] text-red-600"
@@ -629,7 +621,7 @@ export default function LeadBuilder() {
                     leaveTo="transform opacity-0 scale-95"
                   >
                     <MenuItems
-                        anchor="bottom start"
+                      anchor="bottom start"
                       className="dark:bg-dark-700 dark:border-dark-600 z-200 w-20 space-y-0.5 rounded-lg border border-gray-200 bg-white p-1 shadow-xl ring-1 ring-black/5 [--anchor-gap:6px] focus:outline-none"
                     >
                       {[10, 20, 30, 40, 50, 100].map((opt) => (
@@ -678,46 +670,11 @@ export default function LeadBuilder() {
 
             {/* Column 2: Page Navigation Bar controls */}
             <div className="order-2 flex justify-center md:w-1/3">
-              <div className="dark:border-dark-700 dark:bg-dark-800 inline-flex items-center space-x-1 rounded-lg border border-gray-200 bg-white p-1 shadow-sm">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.max(prev - 1, 1))
-                  }
-                  disabled={currentPage === 1}
-                  className="dark:hover:bg-dark-700 inline-flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-transparent dark:text-gray-400"
-                >
-                  <ChevronLeftIcon className="size-4" />
-                </button>
-
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                  (page) => (
-                    <button
-                      key={page}
-                      type="button"
-                      onClick={() => setCurrentPage(page)}
-                      className={`inline-flex size-8 items-center justify-center rounded-md text-sm font-medium transition-colors ${
-                        page === currentPage
-                          ? "bg-primary-500 text-white"
-                          : "dark:hover:bg-dark-700 text-gray-600 hover:bg-gray-100 dark:text-gray-300"
-                      }`}
-                    >
-                      {page}
-                    </button>
-                  ),
-                )}
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-                  }
-                  disabled={currentPage === totalPages}
-                  className="dark:hover:bg-dark-700 inline-flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-transparent dark:text-gray-400"
-                >
-                  <ChevronRightIcon className="size-4" />
-                </button>
-              </div>
+              <SmartPagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+              />
             </div>
 
             {/* Column 3: Stats Summary Metadata Counter info */}

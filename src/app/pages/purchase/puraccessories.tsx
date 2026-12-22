@@ -2228,7 +2228,7 @@ const handleCreateAccount = async () => {
           setAccessorySearch("");
         }}
         title="Accessories Details"
-        widthClass="max-w-3xl"
+        widthClass="max-w-[1600px]"
       >
         <div className="mb-4 flex gap-2">
           <div className="relative flex-1">

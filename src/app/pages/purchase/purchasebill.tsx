@@ -198,71 +198,7 @@ const emptyAccount: NewAccountData = {
   drCr: "",
 };
 
-// ─── react-select custom styles ──────────────────────────────────────────
-// const customSelectStyles = {
-//   control: (provided: any, state: any) => ({
-//     ...provided,
-//     backgroundColor: "transparent",
-//     borderColor: state.isFocused
-//       ? "var(--color-primary-600)"
-//       : "var(--color-gray-300)",
-//     boxShadow: state.isFocused ? "0 0 0 1px var(--color-primary-600)" : "none",
-//     minHeight: "42px",
-//     "&:hover": {
-//       borderColor: "var(--color-primary-500)",
-//     },
-//   }),
-//   valueContainer: (provided: any) => ({
-//     ...provided,
-//     color: "var(--color-dark-100)",
-//   }),
-//   singleValue: (provided: any) => ({
-//     ...provided,
-//     color: "var(--color-dark-100)",
-//   }),
-//   input: (provided: any) => ({
-//     ...provided,
-//     color: "var(--color-gray-100)",
-//   }),
-//   placeholder: (provided: any) => ({
-//     ...provided,
-//     color: "var(--color-gray-400)",
-//   }),
-//   menu: (provided: any) => ({
-//     ...provided,
-//     backgroundColor: "var(--color-dark-700)",
-//     border: "1px solid var(--color-primary-600)",
-//     borderRadius: "12px",
-//     overflow: "hidden",
-//   }),
-//   menuList: (provided: any) => ({
-//     ...provided,
-//     padding: 0,
-//   }),
-//   option: (provided: any, state: any) => ({
-//     ...provided,
-//     backgroundColor: state.isSelected
-//       ? "var(--color-primary-600)"
-//       : state.isFocused
-//         ? "var(--color-primary-500)"
-//         : "var(--color-dark-700)",
-//     color: "#fff",
-//     cursor: "pointer",
-//   }),
-//   dropdownIndicator: (provided: any, state: any) => ({
-//     ...provided,
-//     color: state.isFocused
-//       ? "var(--color-primary-600)"
-//       : "var(--color-gray-400)",
-//   }),
-//   clearIndicator: (provided: any) => ({
-//     ...provided,
-//     color: "var(--color-gray-400)",
-//   }),
-//   indicatorSeparator: () => ({
-//     display: "none",
-//   }),
-// };
+
 const SideDrawer: React.FC<{
   show: boolean;
   onClose: () => void;
@@ -1903,7 +1839,7 @@ const handleCreateAccount = async () => {
           </div>
         </div>
 
-        {/* Charges and summary */}
+
         {/* Charges and summary */}
         <div className="grid grid-cols-1 gap-4 px-3 pb-4 sm:px-4 sm:pb-6 md:px-6 lg:grid-cols-5">
           {/* Charges Section - takes 3 columns */}
@@ -2090,7 +2026,7 @@ const handleCreateAccount = async () => {
           setVehicleSearch("");
         }}
         title="Vehicle Details"
-        widthClass="max-w-5xl"
+        widthClass="max-w-[1600px]"
       >
         <div className="relative mb-4">
           <MagnifyingGlassIcon className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-gray-400" />

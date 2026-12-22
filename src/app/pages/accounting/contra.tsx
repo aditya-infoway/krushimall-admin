@@ -13,7 +13,7 @@ import {
   ChevronRight,
   Check,
   // RefreshCw,
-    Eye,  
+  Eye,
 } from "lucide-react";
 import {
   Dialog,
@@ -34,6 +34,7 @@ import apiHelper from "@/utils/apiHelper";
 import { RiFileExcel2Fill, RiFilePdfFill } from "react-icons/ri";
 import { toast } from "sonner";
 import { PaymentProofDropzone } from "@/components/shared/form/PaymentProofDropzone";
+import SmartPagination from "@/components/shared/SmartPagination";
 // ── Types ──────────────────────────────────────────────────────────────────────
 type ContraType = "Cash Deposit" | "Cash Withdrawal" | "Bank Transfer";
 import { Listbox } from "@/components/shared/form/StyledListbox";
@@ -169,7 +170,7 @@ export default function Contra() {
         narration: item.narration,
         createdType: item.createdType,
         createdBy: item.createdBy,
-          paymentProof: item.paymentProof, 
+        paymentProof: item.paymentProof,
       }));
 
       setEntries(data);
@@ -204,7 +205,7 @@ export default function Contra() {
     setOppAccount(null);
     setAmount("");
     setNarration("");
-     setPaymentProof(null);  
+    setPaymentProof(null);
     setErrors({});
     getVoucher();
     setShowModal(true);
@@ -265,7 +266,7 @@ export default function Contra() {
       toast.error("Company or financial year is not selected");
       return;
     }
-       try {
+    try {
       const formData = new FormData();
 
       // DatePicker kabhi array deta hai, kabhi Date
@@ -295,7 +296,7 @@ export default function Contra() {
       setAmount("");
       setNarration("");
       setDate(null);
-      setPaymentProof(null);   // 👈 add
+      setPaymentProof(null); // 👈 add
     } catch (error: any) {
       console.log(error);
       toast.error(
@@ -347,6 +348,12 @@ export default function Contra() {
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentItems = filtered.slice(indexOfFirstItem, indexOfLastItem);
 
+  useEffect(() => {
+    if (currentPage > totalPages && totalPages > 0) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
   const isAllPageSelected =
     currentItems.length > 0 &&
     currentItems.every((item) => selectedIds.includes(item.id));
@@ -391,12 +398,16 @@ export default function Contra() {
       console.log(err);
     }
   };
-    const FILE_BASE_URL = String(
+  const FILE_BASE_URL = String(
     import.meta.env.VITE_API_URL || "http://localhost:5001",
   ).replace(/\/api\/?$/, "");
 
   const handleViewProof = (proofPath: string) => {
-    window.open(`${FILE_BASE_URL}${proofPath}`, "_blank", "noopener,noreferrer");
+    window.open(
+      `${FILE_BASE_URL}${proofPath}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
   };
   return (
     <div className="relative min-h-screen space-y-6 p-4 pb-28 text-gray-900 md:p-6 dark:text-gray-100">
@@ -611,7 +622,7 @@ export default function Contra() {
                     <td className="px-3 py-3 text-sm whitespace-nowrap text-gray-500 dark:text-gray-400">
                       {item.createdBy}
                     </td>
-                                       <td className="px-3 py-3 text-center whitespace-nowrap">
+                    <td className="px-3 py-3 text-center whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => handleViewProof(item.paymentProof!)}
@@ -704,46 +715,11 @@ export default function Contra() {
             </div>
 
             <div className="order-2 flex justify-center md:w-1/3">
-              <div className="dark:border-dark-700 dark:bg-dark-800 inline-flex items-center space-x-1 rounded-lg border border-gray-200 bg-white p-1 shadow-sm">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.max(prev - 1, 1))
-                  }
-                  disabled={currentPage === 1}
-                  className="dark:hover:bg-dark-700 inline-flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-transparent dark:text-gray-400"
-                >
-                  <ChevronLeft className="size-4" />
-                </button>
-
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                  (page) => (
-                    <button
-                      key={page}
-                      type="button"
-                      onClick={() => setCurrentPage(page)}
-                      className={`inline-flex size-8 items-center justify-center rounded-md text-sm font-medium transition-colors ${
-                        page === currentPage
-                          ? "bg-primary-500 text-white"
-                          : "dark:hover:bg-dark-700 text-gray-600 hover:bg-gray-100 dark:text-gray-300"
-                      }`}
-                    >
-                      {page}
-                    </button>
-                  ),
-                )}
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-                  }
-                  disabled={currentPage === totalPages}
-                  className="dark:hover:bg-dark-700 inline-flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-transparent dark:text-gray-400"
-                >
-                  <ChevronRight className="size-4" />
-                </button>
-              </div>
+              <SmartPagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+              />
             </div>
 
             <div className="order-3 flex items-center justify-center text-sm text-gray-500 select-none md:w-1/3 md:justify-end dark:text-gray-400">
@@ -807,13 +783,13 @@ export default function Contra() {
             leaveTo="translate-x-full"
           >
             <DialogPanel className="dark:bg-dark-700 fixed top-0 right-0 flex h-full w-full max-w-3xl transform-gpu flex-col bg-white shadow-2xl transition-transform duration-200">
-             <div className="bg-primary-600 dark:bg-primary-700 flex items-center justify-between px-4 py-3 sm:px-5 sm:py-4">
-  <h2 className="text-base font-semibold text-white sm:text-lg">
+              <div className="bg-primary-600 dark:bg-primary-700 flex items-center justify-between px-4 py-3 sm:px-5 sm:py-4">
+                <h2 className="text-base font-semibold text-white sm:text-lg">
                   Add Contra Entry
                 </h2>
                 <button
                   onClick={() => setShowModal(false)}
-                 className="flex size-8 cursor-pointer items-center justify-center rounded-full text-white hover:bg-white/10 hover:text-white focus:bg-white/10 active:bg-white/20"
+                  className="flex size-8 cursor-pointer items-center justify-center rounded-full text-white hover:bg-white/10 hover:text-white focus:bg-white/10 active:bg-white/20"
                 >
                   <X className="size-5" />
                 </button>
@@ -850,7 +826,7 @@ export default function Contra() {
                     <p className="mt-1 text-sm text-red-500">{errors.type}</p>
                   )}
                 </div>
-  <div className="border-t border-dashed border-blue-300 dark:border-blue-700" />
+                <div className="border-t border-dashed border-blue-300 dark:border-blue-700" />
                 {/* Row 1: Cash/Bank Account | Voucher No. | Date */}
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                   <div>
@@ -910,7 +886,7 @@ export default function Contra() {
                     )}
                   </div>
                 </div>
-  <div className="border-t border-dashed border-blue-300 dark:border-blue-700" />
+                <div className="border-t border-dashed border-blue-300 dark:border-blue-700" />
                 {/* Row 2: Opp. Account | Amount */}
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   <div>
@@ -975,8 +951,8 @@ export default function Contra() {
                   />
                 </div>
 
-                  <div className="border-t border-dashed border-blue-300 dark:border-blue-700" />
-                                  {/* Payment Proof (Image / PDF) */}
+                <div className="border-t border-dashed border-blue-300 dark:border-blue-700" />
+                {/* Payment Proof (Image / PDF) */}
                 <PaymentProofDropzone
                   file={paymentProof}
                   onChange={setPaymentProof}

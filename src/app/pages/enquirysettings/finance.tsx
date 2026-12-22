@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useForm, useWatch ,Controller  } from "react-hook-form";
+import { useForm, useWatch, Controller } from "react-hook-form";
 import {
   Dialog,
   DialogPanel,
@@ -32,6 +32,8 @@ import { toast } from "sonner";
 import { ConfirmModal } from "@/components/shared/ConfirmModal";
 import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { Combobox } from "@/components/shared/form/Combobox";
+import SmartPagination from "@/components/shared/SmartPagination";
+
 type Finance = {
   id: number;
   account: {
@@ -45,7 +47,7 @@ type Finance = {
 
 type FormValues = {
   finance: string;
-  employeeName:string
+  employeeName: string;
   status: string;
 };
 
@@ -81,8 +83,8 @@ const Finance = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [selectedStatusFilter, setSelectedStatusFilter] = useState("All");
-const [selectedFinanceFilter, setSelectedFinanceFilter] = useState("All");
-const [selectedEmployeeFilter, setSelectedEmployeeFilter] = useState("All");
+  const [selectedFinanceFilter, setSelectedFinanceFilter] = useState("All");
+  const [selectedEmployeeFilter, setSelectedEmployeeFilter] = useState("All");
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [confirmState, setConfirmState] = useState<
     "pending" | "success" | "error"
@@ -160,29 +162,29 @@ const [selectedEmployeeFilter, setSelectedEmployeeFilter] = useState("All");
     setEditId(null);
     reset({
       finance: "",
-      employeeName:"",
+      employeeName: "",
       status: "ACTIVE",
     });
     setShowDrawer(true);
   };
 
-const handleOpenEditDrawer = (item: Finance) => {
-  setEditId(item.id);
+  const handleOpenEditDrawer = (item: Finance) => {
+    setEditId(item.id);
 
-reset({
-  finance: String(item.account.id),
-  employeeName: item.employeeName,
-  status: item.status,
-});
+    reset({
+      finance: String(item.account.id),
+      employeeName: item.employeeName,
+      status: item.status,
+    });
 
-  setSelectedFinance({
-    value: item.account.id,
-    label: item.account.accountName,
-    accountName: item.account.accountName,
-  });
+    setSelectedFinance({
+      value: item.account.id,
+      label: item.account.accountName,
+      accountName: item.account.accountName,
+    });
 
-  setShowDrawer(true);
-};
+    setShowDrawer(true);
+  };
 
   const handleDelete = (id: number) => {
     setDeleteTargetId(id);
@@ -238,80 +240,86 @@ reset({
     }
   };
 
-const onFormSubmit = async (data: FormValues) => {
-  try {
-    const payload = {
-      accountId: selectedFinance?.value,
-      employeeName: data.employeeName,
-      status: data.status,
-    };
+  const onFormSubmit = async (data: FormValues) => {
+    try {
+      const payload = {
+        accountId: selectedFinance?.value,
+        employeeName: data.employeeName,
+        status: data.status,
+      };
 
-    if (editId) {
-      await apiHelper.put(`/finances/${editId}`, payload);
-      toast.success("Finance updated successfully!");
-    } else {
-      await apiHelper.post("/finances", payload);
-      toast.success("Finance created successfully!");
+      if (editId) {
+        await apiHelper.put(`/finances/${editId}`, payload);
+        toast.success("Finance updated successfully!");
+      } else {
+        await apiHelper.post("/finances", payload);
+        toast.success("Finance created successfully!");
+      }
+
+      await getFinances();
+
+      setShowDrawer(false);
+      setEditId(null);
+      setSelectedFinance(null);
+
+      reset({
+        employeeName: "",
+        status: "ACTIVE",
+      });
+    } catch (error: any) {
+      console.log(error);
+      toast.error(
+        error.response?.data?.message ||
+          "Failed to save finance. Please try again.",
+      );
     }
+  };
+  const financeFilterOptions = [
+    { id: "All", name: "All Finances" },
+    ...Array.from(
+      new Set(
+        finances.map((item: any) => item.account?.accountName).filter(Boolean),
+      ),
+    ).map((name) => ({ id: name, name })),
+  ];
 
-    await getFinances();
-
-    setShowDrawer(false);
-    setEditId(null);
-    setSelectedFinance(null);
-
-    reset({
-      employeeName: "",
-      status: "ACTIVE",
-    });
-  } catch (error: any) {
-    console.log(error);
-    toast.error(
-      error.response?.data?.message ||
-        "Failed to save finance. Please try again."
-    );
-  }
-};
-const financeFilterOptions = [
-  { id: "All", name: "All Finances" },
-  ...Array.from(
-    new Set(
-      finances.map((item: any) => item.account?.accountName).filter(Boolean),
-    ),
-  ).map((name) => ({ id: name, name })),
-];
-
-const employeeFilterOptions = [
-  { id: "All", name: "All Employees" },
-  ...Array.from(
-    new Set(finances.map((item: any) => item.employeeName).filter(Boolean)),
-  ).map((name) => ({ id: name, name })),
-];
+  const employeeFilterOptions = [
+    { id: "All", name: "All Employees" },
+    ...Array.from(
+      new Set(finances.map((item: any) => item.employeeName).filter(Boolean)),
+    ).map((name) => ({ id: name, name })),
+  ];
   // Filter data
-const filteredData = finances.filter((item: any) => {
-  const matchesSearch = (item.account?.accountName ?? "")
-    .toLowerCase()
-    .includes(search.toLowerCase());
+  const filteredData = finances.filter((item: any) => {
+    const matchesSearch = (item.account?.accountName ?? "")
+      .toLowerCase()
+      .includes(search.toLowerCase());
 
-  const matchesFinance =
-    selectedFinanceFilter === "All" ||
-    item.account?.accountName === selectedFinanceFilter;
+    const matchesFinance =
+      selectedFinanceFilter === "All" ||
+      item.account?.accountName === selectedFinanceFilter;
 
-  const matchesEmployee =
-    selectedEmployeeFilter === "All" ||
-    item.employeeName === selectedEmployeeFilter;
+    const matchesEmployee =
+      selectedEmployeeFilter === "All" ||
+      item.employeeName === selectedEmployeeFilter;
 
-  const matchesStatus =
-    selectedStatusFilter === "All" || item.status === selectedStatusFilter;
+    const matchesStatus =
+      selectedStatusFilter === "All" || item.status === selectedStatusFilter;
 
-  return matchesSearch && matchesFinance && matchesEmployee && matchesStatus;
-});
+    return matchesSearch && matchesFinance && matchesEmployee && matchesStatus;
+  });
 
   const totalItems = filteredData.length;
   const totalPages = Math.ceil(totalItems / itemsPerPage);
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
   const currentItems = filteredData.slice(indexOfFirstItem, indexOfLastItem);
+
+  useEffect(() => {
+    if (currentPage > totalPages && totalPages > 0) {
+      setCurrentPage(totalPages);
+    }
+  }, [filteredData, currentPage, totalPages]);
 
   const isAllPageSelected =
     currentItems.length > 0 &&
@@ -349,46 +357,46 @@ const filteredData = finances.filter((item: any) => {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 md:flex-nowrap">
-  {/* Left side - Filter and icons */}
-  <div className="flex items-center gap-2">
-    <button
-      type="button"
-      onClick={() => setShowFilterBar(!showFilterBar)}
-      className={`inline-flex items-center gap-1.5 rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors ${
-        showFilterBar
-          ? "bg-primary-50 border-primary-200 text-primary-600 dark:bg-dark-600 dark:border-dark-500 dark:text-white"
-          : "dark:bg-dark-800 dark:border-dark-500 dark:text-dark-200 border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
-      }`}
-    >
-      <FunnelIcon className="size-4.5" />
-      <span className="hidden sm:inline">Filter</span>
-    </button>
+          {/* Left side - Filter and icons */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowFilterBar(!showFilterBar)}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors ${
+                showFilterBar
+                  ? "bg-primary-50 border-primary-200 text-primary-600 dark:bg-dark-600 dark:border-dark-500 dark:text-white"
+                  : "dark:bg-dark-800 dark:border-dark-500 dark:text-dark-200 border-gray-200 bg-white text-gray-600 hover:bg-gray-50"
+              }`}
+            >
+              <FunnelIcon className="size-4.5" />
+              <span className="hidden sm:inline">Filter</span>
+            </button>
 
-    <button
-      type="button"
-      className="dark:bg-dark-800 dark:border-dark-500 dark:text-dark-200 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50"
-    >
-      <RiFileExcel2Fill className="text-lg text-green-500" />
-    </button>
+            <button
+              type="button"
+              className="dark:bg-dark-800 dark:border-dark-500 dark:text-dark-200 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50"
+            >
+              <RiFileExcel2Fill className="text-lg text-green-500" />
+            </button>
 
-    <button
-      type="button"
-      className="dark:bg-dark-800 dark:border-dark-500 dark:text-dark-200 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50"
-    >
-      <RiFilePdfFill className="text-lg text-red-500" />
-    </button>
-  </div>
+            <button
+              type="button"
+              className="dark:bg-dark-800 dark:border-dark-500 dark:text-dark-200 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50"
+            >
+              <RiFilePdfFill className="text-lg text-red-500" />
+            </button>
+          </div>
 
-  {/* Right side - Add Finance button */}
-  <Button
-    color="primary"
-    onClick={handleOpenAddDrawer}
-    className="whitespace-nowrap"
-  >
-    <PlusIcon className="mr-1.5 size-4.5" />
-    Add Finance
-  </Button>
-</div>
+          {/* Right side - Add Finance button */}
+          <Button
+            color="primary"
+            onClick={handleOpenAddDrawer}
+            className="whitespace-nowrap"
+          >
+            <PlusIcon className="mr-1.5 size-4.5" />
+            Add Finance
+          </Button>
+        </div>
       </div>
 
       {/* Search */}
@@ -409,66 +417,69 @@ const filteredData = finances.filter((item: any) => {
       {/* Filter Bar */}
       {showFilterBar && (
         <div className="dark:bg-dark-700 dark:border-dark-500 animate-in fade-in slide-in-from-top-2 rounded-xl border border-gray-200 bg-white p-4 transition-all duration-150">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-  <div className="flex flex-col gap-1">
-    <span className="dark:text-dark-200 text-sm font-medium text-gray-700">
-      Finance
-    </span>
-    <Combobox
-      data={financeFilterOptions}
-      value={
-        financeFilterOptions.find((o) => o.id === selectedFinanceFilter) ||
-        financeFilterOptions[0]
-      }
-      displayField="name"
-      searchFields={["name"]}
-      placeholder="Search or select finance"
-      onChange={(opt: any) => {
-        setSelectedFinanceFilter(opt?.id ?? "All");
-        setCurrentPage(1);
-      }}
-    />
-  </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="flex flex-col gap-1">
+              <span className="dark:text-dark-200 text-sm font-medium text-gray-700">
+                Finance
+              </span>
+              <Combobox
+                data={financeFilterOptions}
+                value={
+                  financeFilterOptions.find(
+                    (o) => o.id === selectedFinanceFilter,
+                  ) || financeFilterOptions[0]
+                }
+                displayField="name"
+                searchFields={["name"]}
+                placeholder="Search or select finance"
+                onChange={(opt: any) => {
+                  setSelectedFinanceFilter(opt?.id ?? "All");
+                  setCurrentPage(1);
+                }}
+              />
+            </div>
 
-  <div className="flex flex-col gap-1">
-    <span className="dark:text-dark-200 text-sm font-medium text-gray-700">
-      Employee
-    </span>
-    <Combobox
-      data={employeeFilterOptions}
-      value={
-        employeeFilterOptions.find((o) => o.id === selectedEmployeeFilter) ||
-        employeeFilterOptions[0]
-      }
-      displayField="name"
-      searchFields={["name"]}
-      placeholder="Search or select employee"
-      onChange={(opt: any) => {
-        setSelectedEmployeeFilter(opt?.id ?? "All");
-        setCurrentPage(1);
-      }}
-    />
-  </div>
+            <div className="flex flex-col gap-1">
+              <span className="dark:text-dark-200 text-sm font-medium text-gray-700">
+                Employee
+              </span>
+              <Combobox
+                data={employeeFilterOptions}
+                value={
+                  employeeFilterOptions.find(
+                    (o) => o.id === selectedEmployeeFilter,
+                  ) || employeeFilterOptions[0]
+                }
+                displayField="name"
+                searchFields={["name"]}
+                placeholder="Search or select employee"
+                onChange={(opt: any) => {
+                  setSelectedEmployeeFilter(opt?.id ?? "All");
+                  setCurrentPage(1);
+                }}
+              />
+            </div>
 
-  <div className="flex flex-col gap-1">
-    <span className="dark:text-dark-200 text-sm font-medium text-gray-700">
-      Status
-    </span>
-    <Listbox
-      data={statusFilterOptions}
-      value={
-        statusFilterOptions.find((o) => o.id === selectedStatusFilter) ||
-        statusFilterOptions[0]
-      }
-      placeholder="All Statuses"
-      onChange={(opt: any) => {
-        setSelectedStatusFilter(opt.id);
-        setCurrentPage(1);
-      }}
-      displayField="name"
-    />
-  </div>
-</div>
+            <div className="flex flex-col gap-1">
+              <span className="dark:text-dark-200 text-sm font-medium text-gray-700">
+                Status
+              </span>
+              <Listbox
+                data={statusFilterOptions}
+                value={
+                  statusFilterOptions.find(
+                    (o) => o.id === selectedStatusFilter,
+                  ) || statusFilterOptions[0]
+                }
+                placeholder="All Statuses"
+                onChange={(opt: any) => {
+                  setSelectedStatusFilter(opt.id);
+                  setCurrentPage(1);
+                }}
+                displayField="name"
+              />
+            </div>
+          </div>
         </div>
       )}
 
@@ -494,8 +505,8 @@ const filteredData = finances.filter((item: any) => {
                 <Th className="py-3.5 text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400">
                   Finance Name
                 </Th>
-                  <Th className="py-3.5 text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400">
-             Employee Name
+                <Th className="py-3.5 text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400">
+                  Employee Name
                 </Th>
                 <Th className="py-3.5 text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400">
                   Status
@@ -530,9 +541,9 @@ const filteredData = finances.filter((item: any) => {
                       {indexOfFirstItem + index + 1}
                     </Td>
                     <Td className="py-4 font-medium text-gray-900 dark:text-gray-400">
-                  {item.account?.accountName}
+                      {item.account?.accountName}
                     </Td>
-                     <Td className="py-4 font-medium text-gray-900 dark:text-gray-400">
+                    <Td className="py-4 font-medium text-gray-900 dark:text-gray-400">
                       {item.employeeName}
                     </Td>
                     <Td className="py-4">
@@ -664,7 +675,7 @@ const filteredData = finances.filter((item: any) => {
                     leaveTo="transform opacity-0 scale-95"
                   >
                     <MenuItems
-                        anchor="bottom start"
+                      anchor="bottom start"
                       className="dark:bg-dark-700 dark:border-dark-600 z-[200] w-20 space-y-0.5 rounded-lg border border-gray-200 bg-white p-1 shadow-xl ring-1 ring-black/5 [--anchor-gap:6px] focus:outline-none"
                     >
                       {entriesOptions.map((opt) => (
@@ -711,47 +722,13 @@ const filteredData = finances.filter((item: any) => {
               <span>entries</span>
             </div>
 
+            
             <div className="order-2 flex justify-center md:w-1/3">
-              <div className="dark:border-dark-700 dark:bg-dark-800 inline-flex items-center space-x-1 rounded-lg border border-gray-200 bg-white p-1 shadow-sm">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.max(prev - 1, 1))
-                  }
-                  disabled={currentPage === 1}
-                  className="dark:hover:bg-dark-700 inline-flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-transparent dark:text-gray-400"
-                >
-                  <ChevronLeftIcon className="size-4" />
-                </button>
-
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map(
-                  (page) => (
-                    <button
-                      key={page}
-                      type="button"
-                      onClick={() => setCurrentPage(page)}
-                      className={`inline-flex size-8 items-center justify-center rounded-md text-sm font-medium transition-colors ${
-                        page === currentPage
-                          ? "bg-primary-500 text-white"
-                          : "dark:hover:bg-dark-700 text-gray-600 hover:bg-gray-100 dark:text-gray-300"
-                      }`}
-                    >
-                      {page}
-                    </button>
-                  ),
-                )}
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-                  }
-                  disabled={currentPage === totalPages}
-                  className="dark:hover:bg-dark-700 inline-flex size-8 items-center justify-center rounded-md text-gray-500 hover:bg-gray-100 disabled:opacity-40 disabled:hover:bg-transparent dark:text-gray-400"
-                >
-                  <ChevronRightIcon className="size-4" />
-                </button>
-              </div>
+              <SmartPagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+              />
             </div>
 
             <div className="order-3 flex items-center justify-center text-sm text-gray-500 select-none md:w-1/3 md:justify-end dark:text-gray-400">
@@ -822,7 +799,7 @@ const filteredData = finances.filter((item: any) => {
                 className="flex h-full flex-col"
               >
                 {/* Header */}
-                 <div className="bg-primary-600 dark:bg-primary-700 flex items-center justify-between px-5 py-4">
+                <div className="bg-primary-600 dark:bg-primary-700 flex items-center justify-between px-5 py-4">
                   <h2 className="text-lg font-semibold text-white">
                     {editId !== null ? "Edit Finance" : "Add Finance"}
                   </h2>
@@ -830,7 +807,7 @@ const filteredData = finances.filter((item: any) => {
                     onClick={() => setShowDrawer(false)}
                     variant="flat"
                     isIcon
-                   className="size-8 rounded-full text-white hover:bg-white/10 hover:text-white focus:bg-white/10 active:bg-white/20"
+                    className="size-8 rounded-full text-white hover:bg-white/10 hover:text-white focus:bg-white/10 active:bg-white/20"
                     type="button"
                   >
                     <XMarkIcon className="size-5" />
@@ -844,60 +821,61 @@ const filteredData = finances.filter((item: any) => {
                       Finance Accounts
                     </label>
                     <Controller
-  name="finance"
-  control={control}
-  rules={{
-    required: "Finance Account is required",
-  }}
-  render={({ field, fieldState }) => (
-    <Combobox
-      data={financeAccounts}
-      displayField="label"
-      placeholder="Search Finance Account"
-      searchFields={["label", "mobile"]}
-      columns={[
-        {
-          header: "Account",
-          field: "label",
-          width: "2fr",
-        },
-        {
-          header: "Mobile",
-          field: "mobile",
-          width: "1fr",
-        },
-        {
-          header: "Opening",
-          field: "openingBalance",
-          width: "1fr",
-        },
-      ]}
-      value={
-      financeAccounts.find(
-  (item: any) => String(item.value) === String(field.value),
-) || null
-      }
-      error={fieldState.error?.message}
-      onChange={(val: any) => {
-        field.onChange(val?.value || "");
-        setSelectedFinance(val || null);
-      }}
-    />
-  )}
-/>
+                      name="finance"
+                      control={control}
+                      rules={{
+                        required: "Finance Account is required",
+                      }}
+                      render={({ field, fieldState }) => (
+                        <Combobox
+                          data={financeAccounts}
+                          displayField="label"
+                          placeholder="Search Finance Account"
+                          searchFields={["label", "mobile"]}
+                          columns={[
+                            {
+                              header: "Account",
+                              field: "label",
+                              width: "2fr",
+                            },
+                            {
+                              header: "Mobile",
+                              field: "mobile",
+                              width: "1fr",
+                            },
+                            {
+                              header: "Opening",
+                              field: "openingBalance",
+                              width: "1fr",
+                            },
+                          ]}
+                          value={
+                            financeAccounts.find(
+                              (item: any) =>
+                                String(item.value) === String(field.value),
+                            ) || null
+                          }
+                          error={fieldState.error?.message}
+                          onChange={(val: any) => {
+                            field.onChange(val?.value || "");
+                            setSelectedFinance(val || null);
+                          }}
+                        />
+                      )}
+                    />
                   </div>
-                <Input
-  label={
-    <span>
-      Employee Name <span className="text-red-500">*</span>
-    </span>
-  }
-  placeholder="Enter Employee Name"
-  {...register("employeeName", {
-    required: "Employee Name is required",
-  })}
-  error={errors.employeeName?.message}
-/>
+                  <Input
+                    label={
+                      <span>
+                        Employee Name <span className="text-red-500">*</span>
+                      </span>
+                    }
+                    placeholder="Enter Employee Name"
+                    {...register("employeeName", {
+                      required: "Employee Name is required",
+                    })}
+                    error={errors.employeeName?.message}
+                  />
                   <div>
                     <label className="mb-2 block text-sm font-medium">
                       Status
