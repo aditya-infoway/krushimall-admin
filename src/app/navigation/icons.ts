@@ -21,7 +21,8 @@ import {
   TruckIcon,
   Squares2X2Icon,
   PhoneArrowUpRightIcon,
-  ArrowLeftStartOnRectangleIcon
+  ArrowLeftStartOnRectangleIcon,
+  Battery100Icon,
   // Cog6ToothIcon,
 } from "@heroicons/react/24/outline";
 import { ElementType } from "react";
@@ -32,7 +33,7 @@ import SettingIcon from "@/assets/dualicons/setting.svg?react";
 export const navigationIcons: Record<string, ElementType> = {
   dashboards: DashboardsIcon,
   "dashboards.home": HomeIcon,
-logout: ArrowLeftStartOnRectangleIcon,
+  logout: ArrowLeftStartOnRectangleIcon,
   user: BriefcaseIcon,
   master: FolderIcon,
   variant: CubeIcon,
@@ -62,6 +63,8 @@ logout: ArrowLeftStartOnRectangleIcon,
   goodscontrol: ArchiveBoxIcon,
 
   allot: TruckIcon,
+
+  battery: Battery100Icon,
 
   report: ExclamationTriangleIcon,
 

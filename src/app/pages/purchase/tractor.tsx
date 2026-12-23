@@ -5,13 +5,9 @@ import { useEffect } from "react";
 import apiHelper from "@/utils/apiHelper";
 import {
   MagnifyingGlassIcon,
-  FunnelIcon,
-  DocumentArrowDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
-  EllipsisHorizontalIcon,
   PencilIcon,
-  TrashIcon,
   PlusIcon,
   ArrowDownCircleIcon,
 } from "@heroicons/react/24/outline";

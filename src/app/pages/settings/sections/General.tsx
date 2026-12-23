@@ -63,7 +63,8 @@ export default function General() {
     { value: "ACCESSORIES_INVOICE", label: "ACCESSORIES_INVOICE" },
     { value: "SPARE_PARTS_PURCHASE", label: "SPAREPARTS PURCHASE" },
     { value: "IMPLEMENT_PURCHASE", label: "IMPLEMENT PURCHASE" },
-      { value: "IMPLEMENT_QUOTATION", label: "IMPLEMENT QUOTATION" },
+    { value: "IMPLEMENT_QUOTATION", label: "IMPLEMENT QUOTATION" },
+    { value: "BATTERY_PURCHASE", label: "BATTERY PURCHASE" },
   ];
 
   useEffect(() => {
@@ -733,20 +734,20 @@ export default function General() {
           Quotation Terms & Conditions
         </h3>
 
-      {company ? (
-  <TextEditor
-    key={company.id}
-    value={company.quotationTerms || ""}
-    onChange={(html) => {
-      setCompany((prev: any) => ({
-        ...prev,
-        quotationTerms: html,
-      }));
-    }}
-  />
-) : (
-  <div className="text-sm text-gray-400">Loading...</div>
-)}
+        {company ? (
+          <TextEditor
+            key={company.id}
+            value={company.quotationTerms || ""}
+            onChange={(html) => {
+              setCompany((prev: any) => ({
+                ...prev,
+                quotationTerms: html,
+              }));
+            }}
+          />
+        ) : (
+          <div className="text-sm text-gray-400">Loading...</div>
+        )}
 
         <div className="mt-4 flex justify-end">
           <Button

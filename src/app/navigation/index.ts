@@ -15,10 +15,12 @@ import { report } from "./segments/report";
 // import { stocktransfer } from "./segments/stocktransfer";
 import { allot } from "./segments/allot";
 import { logout } from "./segments/logout";
+import { battery } from "./segments/battery";
 export const navigation = [
   dashboards,
   master,
   leadmaster,
+  battery,
   // usermaster,
   // enquirysettings,
   // item,
@@ -31,5 +33,5 @@ export const navigation = [
   allot,
   report,
   // followups,
-   logout,
+  logout,
 ];

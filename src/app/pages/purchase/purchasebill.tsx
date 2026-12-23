@@ -2515,7 +2515,6 @@ const handleCreateAccount = async () => {
           </div>
 
           {/* PAN Card */}
-          {/* PAN Card */}
           <div>
             <label className="mb-1 block text-xs font-medium text-gray-700 sm:text-sm dark:text-gray-300">
               PAN Card

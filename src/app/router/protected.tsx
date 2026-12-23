@@ -149,14 +149,7 @@ const protectedRoutes: RouteObject = {
                   }),
                 },
               ],
-            }, //   {
-            //   path: "showroomvariant",
-            //   lazy: async () => ({
-            //     Component: (
-            //       await import("@/app/pages/master/variant/showroomvariant")
-            //     ).default,
-            //   }),
-            // },
+            },
           ],
         },
 
@@ -355,12 +348,11 @@ const protectedRoutes: RouteObject = {
                 ).default,
               }),
             },
-              {
+            {
               path: "variant",
               lazy: async () => ({
-                Component: (
-                  await import("@/app/pages/implement/variant")
-                ).default,
+                Component: (await import("@/app/pages/implement/variant"))
+                  .default,
               }),
             },
             {
@@ -379,29 +371,29 @@ const protectedRoutes: RouteObject = {
                 ).default,
               }),
             },
-             {
-          path: "implement-website-varaint",
-          children: [
             {
-              index: true,
-              lazy: async () => ({
-                Component: (
-                  await import("@/app/pages/implement/implementwebsitevariantList")
-                ).default,
-              }),
+              path: "implement-website-varaint",
+              children: [
+                {
+                  index: true,
+                  lazy: async () => ({
+                    Component: (
+                      await import("@/app/pages/implement/implementwebsitevariantList")
+                    ).default,
+                  }),
+                },
+                {
+                  path: "create",
+                  lazy: async () => ({
+                    Component: (
+                      await import("@/app/pages/implement/implement-website-varaint/index")
+                    ).default,
+                  }),
+                },
+              ],
             },
-            {
-              path: "create",
-              lazy: async () => ({
-                Component: (
-                  await import("@/app/pages/implement/implement-website-varaint/index")
-                ).default,
-              }),
-            },
-          ],
-        },
-      ],   // <- NEW: implement ka children close
-    },     // <- NEW: implement ka object close
+          ], // <- NEW: implement ka children close
+        }, // <- NEW: implement ka object close
 
         {
           path: "usermaster",
@@ -884,6 +876,65 @@ const protectedRoutes: RouteObject = {
             },
           ],
         },
+
+        {
+          path: "battery",
+          children: [
+            {
+              path: "BatteryBrand",
+              lazy: async () => ({
+                Component: (await import("@/app/pages/battery/BatteryBrand"))
+                  .default,
+              }),
+            },
+            {
+              path: "BatteryItem",
+              lazy: async () => ({
+                Component: (await import("@/app/pages/battery/BatteryItem"))
+                  .default,
+              }),
+            },
+            {
+              path: "battery-purchase",
+              children: [
+                // ← nested children
+                {
+                  index: true,
+                  lazy: async () => ({
+                    Component: (
+                      await import("@/app/pages/battery/battery-purchase/battery")
+                    ).default,
+                  }),
+                },
+                {
+                  path: "add",
+                  lazy: async () => ({
+                    Component: (
+                      await import("@/app/pages/battery/battery-purchase/purchasebill")
+                    ).default,
+                  }),
+                },
+                {
+                  path: "edit/:id",
+                  lazy: async () => ({
+                    Component: (
+                      await import("@/app/pages/battery/battery-purchase/purchasebill")
+                    ).default,
+                  }),
+                },
+                {
+                  path: "inward/:id",
+                  lazy: async () => ({
+                    Component: (
+                      await import("@/app/pages/battery/battery-purchase/purchaseitemlist")
+                    ).default,
+                  }),
+                },
+              ],
+            },
+          ],
+        },
+
         {
           path: "allot",
           children: [
@@ -1033,7 +1084,7 @@ const protectedRoutes: RouteObject = {
                 ).default,
               }),
             },
-             {
+            {
               path: "voucher-reference",
               lazy: async () => ({
                 Component: (
