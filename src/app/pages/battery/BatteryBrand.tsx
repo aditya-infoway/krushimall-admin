@@ -669,7 +669,7 @@ export default function BatteryBrand() {
               {currentItems.length === 0 && (
                 <Tr>
                   <Td
-                    colSpan={6}
+                    colSpan={7}
                     className="py-12 text-center text-gray-400 dark:text-gray-500"
                   >
                     No battery brands found

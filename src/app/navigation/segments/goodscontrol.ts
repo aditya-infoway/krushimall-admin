@@ -31,6 +31,18 @@ export const goodcontrol: NavigationTree = {
       title: "Implement Inventory",
       path: "/goodscontrol/implementinventory",
     },
+    {
+      id: "BatteryInventory",
+      type: "item",
+      title: "Battery Inventory",
+      path: "/goodscontrol/BatteryInventory",
+    },
+    {
+      id: "TyreInventory",
+      type: "item",
+      title: "Tyre Inventory",
+      path: "/goodscontrol/TyreInventory",
+    },
     { id: "divider-implement", type: "divider" },
     {
       id: "stocktransfer-label",

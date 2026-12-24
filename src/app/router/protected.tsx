@@ -874,6 +874,38 @@ const protectedRoutes: RouteObject = {
                 ).default,
               }),
             },
+            {
+              path: "BatteryInventory",
+              lazy: async () => ({
+                Component: (
+                  await import("@/app/pages/goodscontrol/BatteryInventory")
+                ).default,
+              }),
+            },
+            {
+              path: "BatteryInventory/history/:id",
+              lazy: async () => ({
+                Component: (
+                  await import("@/app/pages/goodscontrol/BatteryStockHistory")
+                ).default,
+              }),
+            },
+            {
+              path: "TyreInventory",
+              lazy: async () => ({
+                Component: (
+                  await import("@/app/pages/goodscontrol/TyreInventory")
+                ).default,
+              }),
+            },
+            {
+              path: "TyreStockHistory/history/:id",
+              lazy: async () => ({
+                Component: (
+                  await import("@/app/pages/goodscontrol/TyreStockHistory")
+                ).default,
+              }),
+            },
           ],
         },
 
@@ -927,6 +959,61 @@ const protectedRoutes: RouteObject = {
                   lazy: async () => ({
                     Component: (
                       await import("@/app/pages/battery/battery-purchase/purchaseitemlist")
+                    ).default,
+                  }),
+                },
+              ],
+            },
+          ],
+        },
+        {
+          path: "tyre",
+          children: [
+            {
+              path: "TyreBrand",
+              lazy: async () => ({
+                Component: (await import("@/app/pages/tyre/TyreBrand")).default,
+              }),
+            },
+            {
+              path: "TyreItem",
+              lazy: async () => ({
+                Component: (await import("@/app/pages/tyre/TyreItem")).default,
+              }),
+            },
+            // ↓↓↓ THIS MUST BE A CHILD OF "tyre"
+            {
+              path: "tyre-purchase",
+              children: [
+                {
+                  index: true,
+                  lazy: async () => ({
+                    Component: (
+                      await import("@/app/pages/tyre/tyre-purchase/tyre")
+                    ).default,
+                  }),
+                },
+                {
+                  path: "add",
+                  lazy: async () => ({
+                    Component: (
+                      await import("@/app/pages/tyre/tyre-purchase/purchasebill")
+                    ).default,
+                  }),
+                },
+                {
+                  path: "edit/:id",
+                  lazy: async () => ({
+                    Component: (
+                      await import("@/app/pages/tyre/tyre-purchase/purchasebill")
+                    ).default,
+                  }),
+                },
+                {
+                  path: "inward/:id",
+                  lazy: async () => ({
+                    Component: (
+                      await import("@/app/pages/tyre/tyre-purchase/purchaseitemlist")
                     ).default,
                   }),
                 },

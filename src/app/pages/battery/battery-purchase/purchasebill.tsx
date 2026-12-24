@@ -1,4 +1,3 @@
-// src/app/pages/purchase/tractor/add.tsx
 import React, { useState, useMemo, useEffect } from "react";
 import type { PurchaseRegisterRow } from "./battery";
 import { useNavigate, useParams } from "react-router-dom";

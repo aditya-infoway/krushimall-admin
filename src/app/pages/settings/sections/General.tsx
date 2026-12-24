@@ -65,6 +65,7 @@ export default function General() {
     { value: "IMPLEMENT_PURCHASE", label: "IMPLEMENT PURCHASE" },
     { value: "IMPLEMENT_QUOTATION", label: "IMPLEMENT QUOTATION" },
     { value: "BATTERY_PURCHASE", label: "BATTERY PURCHASE" },
+    { value: "TYRE_PURCHASE", label: "TYRE PURCHASE" },
   ];
 
   useEffect(() => {

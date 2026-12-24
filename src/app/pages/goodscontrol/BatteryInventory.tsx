@@ -1,0 +1,316 @@
+import React, { useMemo, useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  MagnifyingGlassIcon,
+  DocumentArrowDownIcon,
+  EyeIcon,
+} from "@heroicons/react/24/outline";
+import { Table, THead, TBody, Tr, Th, Td } from "@/components/ui/Table";
+import { Checkbox } from "@/components/ui";
+import { Listbox } from "@/components/shared/form/StyledListbox";
+import SmartPagination from "@/components/shared/SmartPagination";
+import apiHelper from "@/utils/apiHelper";
+
+export interface BatteryInventoryRow {
+  id: number;
+  itemName: string;
+  codeNo: string;
+  hsnCode: string;
+  group: string;
+  taxSlab: number;
+  purchasePrice: number;
+  salesPrice: number;
+  mrp: number;
+  opStock: number;
+  inwardQty: number;
+  currentStock: number;
+  unit?: string;
+  brand?: string;
+}
+
+const entriesOptions = [
+  { id: 10, name: "10" },
+  { id: 15, name: "15" },
+  { id: 25, name: "25" },
+  { id: 50, name: "50" },
+  { id: 100, name: "100" },
+];
+
+const fmt = (n?: number | null) =>
+  Number(n ?? 0).toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+
+const columns = [
+  "#",
+  "Battery Name",
+  "Item Code",
+  "Brand",
+  "Type",
+  "Voltage",
+  "Capacity",
+  "Opening Stock",
+  "Inward",
+  "Current Stock",
+  "Purchase Price",
+  "MRP",
+  "Action",
+];
+
+export default function BatteryInventory() {
+  const navigate = useNavigate();
+  const [search, setSearch] = useState("");
+  const [rowsPerPage, setRowsPerPage] = useState(15);
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [rows, setRows] = useState<BatteryInventoryRow[]>([]);
+
+  const fetchInventory = async () => {
+    try {
+      const res = await apiHelper.get("/battery-purchases/stock-inventory");
+      setRows(res.data || []);
+    } catch (error: any) {
+      console.error("Failed to fetch battery inventory:", error);
+      setRows([]);
+    }
+  };
+
+  useEffect(() => {
+    fetchInventory();
+  }, []);
+
+  const filteredRows = useMemo(() => {
+    let result = rows;
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      result = result.filter((r) =>
+        [r.itemName, r.codeNo, r.hsnCode, r.group, r.brand]
+          .join(" ")
+          .toLowerCase()
+          .includes(q),
+      );
+    }
+    return result;
+  }, [rows, search]);
+
+  const totalItems = filteredRows.length;
+  const totalPages = Math.ceil(totalItems / rowsPerPage);
+  const indexOfLastItem = currentPage * rowsPerPage;
+  const indexOfFirstItem = indexOfLastItem - rowsPerPage;
+  const currentItems = filteredRows.slice(indexOfFirstItem, indexOfLastItem);
+
+  const isAllPageSelected =
+    currentItems.length > 0 &&
+    currentItems.every((item) => selectedIds.includes(item.id));
+
+  const handleSelectAll = (checked: boolean) => {
+    const pageIds = currentItems.map((item) => item.id);
+    if (checked) {
+      setSelectedIds((prev) => Array.from(new Set([...prev, ...pageIds])));
+    } else {
+      setSelectedIds((prev) => prev.filter((id) => !pageIds.includes(id)));
+    }
+  };
+
+  const handleSelectRow = (id: number) => {
+    setSelectedIds((prev) =>
+      prev.includes(id)
+        ? prev.filter((selectedId) => selectedId !== id)
+        : [...prev, id],
+    );
+  };
+
+  return (
+    <div className="relative min-h-screen space-y-6 p-4 pb-28 text-gray-900 md:p-6 dark:text-gray-100">
+      {/* Header */}
+      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h1 className="text-xl font-semibold md:text-2xl dark:text-white">
+            Battery Stock Inventory
+          </h1>
+          <p className="dark:text-dark-300 mt-1 text-sm text-gray-500">
+            Track battery stock from opening and purchase inwards
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            className="dark:bg-dark-800 dark:border-dark-500 dark:text-dark-200 inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-50"
+          >
+            <DocumentArrowDownIcon className="size-4.5 text-gray-400" />
+            Excel
+          </button>
+        </div>
+      </div>
+
+      {/* Search */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative w-full max-w-md">
+          <MagnifyingGlassIcon className="absolute top-1/2 left-3 size-4.5 -translate-y-1/2 text-gray-400" />
+          <input
+            type="text"
+            placeholder="Search by battery, code, brand..."
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setCurrentPage(1);
+            }}
+            className="dark:border-dark-500 dark:bg-dark-800 focus:border-primary-500 focus:ring-primary-500/20 w-full rounded-lg border border-gray-300 bg-white py-2.5 pr-4 pl-10 text-sm outline-none focus:ring-2"
+          />
+        </div>
+      </div>
+
+      {/* Table */}
+      <div className="dark:bg-dark-800 dark:border-dark-700 rounded-xl border border-gray-200 bg-white shadow-sm">
+        <div className="overflow-x-auto">
+          <Table
+            hoverable
+            className="w-full min-w-[1100px] text-left [&_.table-th]:font-semibold"
+          >
+            <THead className="dark:bg-dark-700/60 dark:border-dark-600 border-b border-gray-200 bg-gray-100">
+              <Tr>
+                <Th className="w-12 py-3.5 text-center">
+                  <Checkbox
+                    className="size-4.5"
+                    checked={isAllPageSelected}
+                    onChange={(e: any) => handleSelectAll(e.target.checked)}
+                  />
+                </Th>
+                <Th className="py-3.5 text-xs font-semibold uppercase">S.No</Th>
+                <Th className="py-3.5 text-xs font-semibold uppercase">
+                  Battery Name
+                </Th>
+                <Th className="py-3.5 text-xs font-semibold uppercase">
+                  Item Code
+                </Th>
+                <Th className="py-3.5 text-xs font-semibold uppercase">
+                  Brand
+                </Th>
+                <Th className="py-3.5 text-xs font-semibold uppercase">Type</Th>
+                <Th className="py-3.5 text-right text-xs font-semibold uppercase">
+                  Opening
+                </Th>
+                <Th className="py-3.5 text-right text-xs font-semibold uppercase">
+                  Current Stock
+                </Th>
+                <Th className="py-3.5 text-right text-xs font-semibold uppercase">
+                  Purchase Price
+                </Th>
+                <Th className="py-3.5 text-right text-xs font-semibold uppercase">
+                  MRP
+                </Th>
+                <Th className="py-3.5 text-center text-xs font-semibold uppercase">
+                  Action
+                </Th>
+              </Tr>
+            </THead>
+
+            <TBody className="dark:divide-dark-700 divide-y divide-gray-200">
+              {currentItems.map((item, index) => {
+                const isRowSelected = selectedIds.includes(item.id);
+                return (
+                  <Tr
+                    key={item.id}
+                    className={`${isRowSelected ? "dark:bg-dark-600/30 bg-gray-50/50" : ""} dark:hover:bg-dark-700/40 transition-colors hover:bg-gray-50/30`}
+                  >
+                    <Td className="py-4 text-center">
+                      <Checkbox
+                        className="size-4.5"
+                        checked={isRowSelected}
+                        onChange={() => handleSelectRow(item.id)}
+                      />
+                    </Td>
+                    <Td className="py-4 font-medium text-gray-500">
+                      {indexOfFirstItem + index + 1}
+                    </Td>
+                    <Td className="py-4 font-medium">{item.itemName}</Td>
+                    <Td className="py-4 font-mono text-sm">{item.codeNo}</Td>
+                    <Td className="py-4">{item.brand}</Td>
+                    <Td className="py-4">
+                      <span className="bg-primary-500 inline-flex rounded-full px-3 py-1 text-xs font-medium text-white">
+                        {item.group}
+                      </span>
+                    </Td>
+                    <Td className="py-4 text-right font-semibold">
+                      {item.opStock}
+                    </Td>
+                    <Td className="py-4 text-right font-bold">
+                      {item.currentStock}
+                    </Td>
+                    <Td className="py-4 text-right">
+                      ₹{fmt(item.purchasePrice)}
+                    </Td>
+                    <Td className="py-4 text-right">₹{fmt(item.mrp)}</Td>
+                    <Td className="py-4 text-center">
+                      <button
+                        onClick={() =>
+                          navigate(
+                            `/goodscontrol/BatteryInventory/history/${item.id}`,
+                          )
+                        }
+                        className="text-primary-600 hover:bg-primary-50 cursor-pointer rounded-md p-2"
+                      >
+                        <EyeIcon className="h-5 w-5" />
+                      </button>
+                    </Td>
+                  </Tr>
+                );
+              })}
+
+              {currentItems.length === 0 && (
+                <Tr>
+                  <Td
+                    colSpan={columns.length + 1}
+                    className="py-12 text-center text-gray-400 dark:text-gray-500"
+                  >
+                    No battery inventory records found
+                  </Td>
+                </Tr>
+              )}
+            </TBody>
+          </Table>
+        </div>
+
+        {/* Pagination */}
+        {totalItems > 0 && (
+          <div className="dark:border-dark-700 dark:bg-dark-800 flex flex-col gap-4 rounded-b-xl border-t border-gray-200 bg-white px-4 py-4 md:flex-row md:items-center">
+            <div className="order-1 flex items-center justify-center gap-2 text-sm text-gray-600 md:w-1/3 md:justify-start dark:text-gray-400">
+              <span>Show</span>
+              <Listbox
+                data={entriesOptions}
+                value={
+                  entriesOptions.find((o) => o.id === rowsPerPage) ||
+                  entriesOptions[0]
+                }
+                onChange={(opt: any) => {
+                  setRowsPerPage(opt.id);
+                  setCurrentPage(1);
+                }}
+                displayField="name"
+                className="w-20"
+              />
+              <span>entries</span>
+            </div>
+
+            <div className="order-2 flex justify-center md:w-1/3">
+              <SmartPagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+              />
+            </div>
+
+            <div className="order-3 flex items-center justify-center text-sm text-gray-500 select-none md:w-1/3 md:justify-end dark:text-gray-400">
+              <span>
+                {totalItems === 0 ? 0 : indexOfFirstItem + 1} -{" "}
+                {Math.min(indexOfLastItem, totalItems)} of {totalItems} entries
+              </span>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

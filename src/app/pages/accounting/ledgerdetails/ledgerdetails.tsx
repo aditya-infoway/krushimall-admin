@@ -440,9 +440,9 @@ const LedgerDetails: React.FC = () => {
                   <td className="border border-gray-300 px-4 py-3 text-gray-700 dark:text-gray-300">
                     {item.type}
                   </td>
-                 <td className="w-[280px] max-w-[280px] whitespace-normal break-words border border-gray-300 px-4 py-3 text-gray-700 dark:text-gray-300">
-  {item.particulars}
-</td>
+                  <td className="w-[280px] max-w-[280px] border border-gray-300 px-4 py-3 break-words whitespace-normal text-gray-700 dark:text-gray-300">
+                    {item.particulars}
+                  </td>
                   <td className="border border-gray-300 px-4 py-3 text-left text-gray-700 dark:text-gray-300">
                     {item.debit.toFixed(2)}
                   </td>
