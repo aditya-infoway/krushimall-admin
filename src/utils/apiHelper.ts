@@ -3,8 +3,8 @@ import { storage, setSession } from "./jwt";
 
 const API_URL =
   import.meta.env.VITE_API_URL ||
-  "http://31.97.237.210/krushimall-api/api";
-  // "http://localhost:5001/api";   
+  // "http://31.97.237.210/krushimall-api/api";
+  "http://localhost:5001/api";
 // "http://192.168.1.8:5001/api";
 const api = axios.create({
   baseURL: API_URL,
@@ -39,6 +39,7 @@ const AUTH_ENDPOINTS = [
   "/branch/login",
   "/employees/login",
   "/vendor-admin/login",
+  "/franchise/login",
 ];
 
 const isAuthEndpoint = (url?: string) =>
@@ -75,7 +76,7 @@ export const getBaseUrl = () => {
 
 const apiHelper = {
   // Image URL helper
-    getImageUrl: (imagePath: string | null | undefined): string => {
+  getImageUrl: (imagePath: string | null | undefined): string => {
     if (!imagePath || typeof imagePath !== "string") return "";
 
     // Full URL, base64 ya local preview

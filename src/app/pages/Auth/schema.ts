@@ -5,6 +5,7 @@ export const ROLE_OPTIONS = [
   { label: "Branch", value: "branch" },
   { label: "Employee", value: "employee" },
   { label: "Vendor Admin", value: "vendor-admin" },
+  { label: "Franchise", value: "franchise" },
 ] as const;
 
 export type RoleValue = (typeof ROLE_OPTIONS)[number]["value"];
@@ -22,12 +23,7 @@ export const schema = Yup.object().shape({
     .oneOf(ROLE_VALUES, "Invalid Role")
     .required("Role Required"),
 
-  email: Yup.string()
-    .trim()
-    .email("Invalid Email")
-    .required("Email Required"),
+  email: Yup.string().trim().email("Invalid Email").required("Email Required"),
 
-  password: Yup.string()
-    .trim()
-    .required("Password Required"),
+  password: Yup.string().trim().required("Password Required"),
 });

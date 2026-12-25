@@ -35,6 +35,10 @@ const VENDOR_APP_URL =
   (import.meta.env.VITE_VENDOR_APP_URL as string | undefined) ||
   `${window.location.origin}/krushimall-adminvendor`;
 
+const FRANCHISE_APP_URL =
+  (import.meta.env.VITE_FRANCHISE_APP_URL as string | undefined) ||
+  `${window.location.origin}/krushimall-franchise`;
+
 const EXTERNAL_APPS: Record<
   string,
   { endpoint: string; url: string; extra?: Record<string, unknown> }
@@ -46,6 +50,7 @@ const EXTERNAL_APPS: Record<
     url: VENDOR_APP_URL,
     extra: { platform: "web" },
   },
+  franchise: { endpoint: "/franchise/login", url: FRANCHISE_APP_URL },
 };
 
 export default function SignIn() {

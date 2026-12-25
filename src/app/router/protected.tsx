@@ -59,6 +59,13 @@ const protectedRoutes: RouteObject = {
                 ).default,
               }),
             },
+            {
+              path: "franchise",
+              lazy: async () => ({
+                Component: (await import("@/app/pages/dashboards/franchise"))
+                  .default,
+              }),
+            },
           ],
         },
         {
