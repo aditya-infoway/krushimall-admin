@@ -9,8 +9,6 @@ import {
 import {
   PencilSquareIcon,
   MagnifyingGlassIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
   PlusIcon,
   DocumentTextIcon,
   PhoneIcon,

@@ -171,61 +171,61 @@ export const master: NavigationTree = {
       path: "/item/sparepart",
     },
 
-    { id: "divider-usermaster", type: "divider" },
+    // { id: "divider-usermaster", type: "divider" },
     // Goods Control Master section
-    {
-      id: "implement-label",
-      type: "title",
-      title: "Implement Master",
-    },
-     {
-      id: "implementcategory",
-      type: "item",
-      title: "Category",
-      path: "/implement/implementcategory",
-    },
-    {
-      id: "implementbrand",
-      type: "item",
-      title: "Brand",
-      path: "/implement/implementbrand",
-    },
-    {
-      id: "implementmodel",
-      type: "item",
-      title: "Model",
-      path: "/implement/implementmodel",
-    },
-     {
-      id: "implementvariant",
-      type: "item",
-      title: "Variant",
-      path: "/implement/variant",
-    },
-     {
-      id: "implementvariant",
-      type: "item",
-      title: "Implement Variant",
-      path: "/implement/implementvariant",
-    },
+    // {
+    //   id: "implement-label",
+    //   type: "title",
+    //   title: "Implement Master",
+    // },
+    //  {
+    //   id: "implementcategory",
+    //   type: "item",
+    //   title: "Category",
+    //   path: "/implement/implementcategory",
+    // },
+    // {
+    //   id: "implementbrand",
+    //   type: "item",
+    //   title: "Brand",
+    //   path: "/implement/implementbrand",
+    // },
+    // {
+    //   id: "implementmodel",
+    //   type: "item",
+    //   title: "Model",
+    //   path: "/implement/implementmodel",
+    // },
+    //  {
+    //   id: "implementvariant",
+    //   type: "item",
+    //   title: "Variant",
+    //   path: "/implement/variant",
+    // },
+    //  {
+    //   id: "implementvariant",
+    //   type: "item",
+    //   title: "Implement Variant",
+    //   path: "/implement/implementvariant",
+    // },
    
-    {
-      id: "implementcolour",
-      type: "item",
-      title: "Colour",
-      path: "/implement/implementcolour",
-    },
-     {
-      id: "createimplement",
-      type: "item",
-      title: "Create Implement",
-      path: "/implement/createimplement",
-    },
-     {
-      id: "createimplement",
-      type: "item",
-      title: "Implement Website Varaint",
-      path: "/implement/implement-website-varaint",
-    },
+    // {
+    //   id: "implementcolour",
+    //   type: "item",
+    //   title: "Colour",
+    //   path: "/implement/implementcolour",
+    // },
+    //  {
+    //   id: "createimplement",
+    //   type: "item",
+    //   title: "Create Implement",
+    //   path: "/implement/createimplement",
+    // },
+    //  {
+    //   id: "createimplement",
+    //   type: "item",
+    //   title: "Implement Website Varaint",
+    //   path: "/implement/implement-website-varaint",
+    // },
   ],
 };

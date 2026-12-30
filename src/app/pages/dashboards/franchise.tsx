@@ -327,6 +327,12 @@ const FranchisePage = () => {
         await apiHelper.put(`/franchise/${editId}`, payload);
         toast.success("Franchise updated successfully!");
       } else {
+        const companyId = Number(localStorage.getItem("companyId"));
+        if (!companyId) {
+          toast.error("Please select a company first");
+          return;
+        }
+        payload.companyId = companyId;
         await apiHelper.post("/franchise", payload);
         toast.success("Franchise created successfully!");
       }
