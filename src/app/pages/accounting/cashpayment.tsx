@@ -132,11 +132,11 @@ const PURCHASE_TYPES = [
     label: "Sparepart Purchase",
     endpoint: "/sparepart-purchase/pending",
   },
-  {
-    value: "implement",
-    label: "Implement Purchase",
-    endpoint: "/implement-purchase/pending",
-  },
+  // {
+  //   value: "implement",
+  //   label: "Implement Purchase",
+  //   endpoint: "/implement-purchase/pending",
+  // },
 ];
 export default function CashPayment() {
   const [rows, setRows] = useState<CashPayment[]>([]);

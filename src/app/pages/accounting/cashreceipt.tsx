@@ -1103,14 +1103,14 @@ export default function CashReceipt() {
                       checked={form.type === "Lead"}
                       onChange={() => switchLeadType("Lead")}
                     />
-                    <Radio
+                    {/* <Radio
                       label="Implement Lead"
                       name="type"
                       checked={form.type === "Implement Lead"}
                       onChange={() => switchLeadType("Implement Lead")}
-                    />
+                    /> */}
                     {/* <Radio
-                      label="Job Card"
+                      label="Job Card"      
                       name="type"
                       checked={form.type === "Job Card"}
                       onChange={() => {

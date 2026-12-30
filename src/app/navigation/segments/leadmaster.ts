@@ -40,31 +40,31 @@ export const leadmaster: NavigationTree = {
       path: "/leadmaster/testdrivehistory",
     },
 
-    { id: "divider-implement", type: "divider" },
-    // Goods Control Master section
-    {
-      id: "implement-label",
-      type: "title",
-      title: "Implement Lead",
-    },
-    {
-      id: "leadbuilder",
-      type: "item",
-      title: "New Implement Lead",
-      path: "/leadmaster/implementleadbuilder",
-    },
-    {
-      id: "implement-quotationhistory",
-      type: "item",
-      title: "Quotation History",
-      path: "/leadmaster/implement/quotationhistory",
-    },
-    {
-      id: "implement-testdrivehistory",
-      type: "item",
-      title: "Testdrive History",
-      path: "/leadmaster/implement/testdrivehistory",
-    },
+    // { id: "divider-implement", type: "divider" },
+    // // Goods Control Master section
+    // {
+    //   id: "implement-label",
+    //   type: "title",
+    //   title: "Implement Lead",
+    // },
+    // {
+    //   id: "leadbuilder",
+    //   type: "item",
+    //   title: "New Implement Lead",
+    //   path: "/leadmaster/implementleadbuilder",
+    // },
+    // {
+    //   id: "implement-quotationhistory",
+    //   type: "item",
+    //   title: "Quotation History",
+    //   path: "/leadmaster/implement/quotationhistory",
+    // },
+    // {
+    //   id: "implement-testdrivehistory",
+    //   type: "item",
+    //   title: "Testdrive History",
+    //   path: "/leadmaster/implement/testdrivehistory",
+    // },
 
     { id: "divider-implement", type: "divider" },
     // Goods Control Master section

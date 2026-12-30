@@ -1220,12 +1220,12 @@ export default function BankReceipt() {
                       checked={form.type === "Lead Cancel"}
                       onChange={() => switchLeadType("Lead Cancel")}
                     />
-                    <Radio
+                    {/* <Radio
                       label="Implement Lead "
                       name="type"
                       checked={form.type === "Implement Lead Cancel"}
                       onChange={() => switchLeadType("Implement Lead Cancel")}
-                    />
+                    /> */}
                     {/* <Radio
                       label="Job Card"
                       name="type"
