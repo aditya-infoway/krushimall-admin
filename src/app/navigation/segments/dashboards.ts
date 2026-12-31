@@ -40,5 +40,12 @@ export const dashboards: NavigationTree = {
       title: "Create Franchise",
       path: "/dashboards/franchise",
     },
+
+    {
+      id: "franchise",
+      type: "item",
+      title: "Create Vendor Admin",
+      path: "/dashboards/vendorAdmin",
+    },
   ],
 };

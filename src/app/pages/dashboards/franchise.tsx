@@ -21,6 +21,9 @@ import {
   EllipsisHorizontalIcon,
   XMarkIcon,
   ExclamationTriangleIcon,
+  EyeIcon,
+  EyeSlashIcon,
+  LockClosedIcon,
 } from "@heroicons/react/24/outline";
 import { Table, THead, TBody, Tr, Th, Td } from "@/components/ui/Table";
 import { Button, Checkbox, Input } from "@/components/ui";
@@ -58,6 +61,7 @@ interface FormValues {
   ownerName: string;
   email: string;
   password: string;
+  confirmPassword: string;
   mobile: string;
   alternateMobile: string;
   gstNumber: string;
@@ -99,6 +103,7 @@ const emptyForm: FormValues = {
   ownerName: "",
   email: "",
   password: "",
+  confirmPassword: "",
   mobile: "",
   alternateMobile: "",
   gstNumber: "",
@@ -160,6 +165,8 @@ const FranchisePage = () => {
   const [confirmLoading, setConfirmLoading] = useState(false);
   const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
   const [isBulkDelete, setIsBulkDelete] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   // ─── Form State ─────────────────────────────────────────────────────────
   const [formData, setFormData] = useState<FormValues>(emptyForm);
@@ -248,6 +255,7 @@ const FranchisePage = () => {
       ownerName: item.ownerName,
       email: item.email,
       password: "",
+      confirmPassword: "",
       mobile: item.mobile,
       alternateMobile: item.alternateMobile || "",
       gstNumber: item.gstNumber || "",
@@ -295,6 +303,8 @@ const FranchisePage = () => {
     } else if (formData.password && formData.password.length < 6) {
       e.password = "Password must be at least 6 characters";
     }
+    if (formData.password !== formData.confirmPassword)
+      e.confirmPassword = "Passwords do not match";
     if (!formData.countryCode) e.country = "Country is required";
     if (!formData.stateCode) e.state = "State is required";
     if (!formData.city.trim()) e.city = "City is required";
@@ -596,13 +606,13 @@ const FranchisePage = () => {
           >
             <THead className="dark:bg-dark-700/60 dark:border-dark-600 border-b border-gray-200 bg-gray-100">
               <Tr>
-                <Th className="w-12 py-3.5 text-center">
+                {/* <Th className="w-12 py-3.5 text-center">
                   <Checkbox
                     className="size-4.5"
                     checked={isAllPageSelected}
                     onChange={(e: any) => handleSelectAll(e.target.checked)}
                   />
-                </Th>
+                </Th> */}
                 <Th className="w-16 py-3.5 text-xs font-semibold tracking-wider text-gray-500 uppercase dark:text-gray-400">
                   S.No
                 </Th>
@@ -646,13 +656,13 @@ const FranchisePage = () => {
                       isRowSelected ? "dark:bg-dark-600/30 bg-gray-50/50" : ""
                     } dark:hover:bg-dark-700/40 transition-colors hover:bg-gray-50/30`}
                   >
-                    <Td className="py-4 text-center">
+                    {/* <Td className="py-4 text-center">
                       <Checkbox
                         className="size-4.5"
                         checked={isRowSelected}
                         onChange={() => handleSelectRow(item.id)}
                       />
-                    </Td>
+                    </Td> */}
                     <Td className="py-4 font-medium text-gray-500">
                       {indexOfFirstItem + index + 1}
                     </Td>
@@ -725,13 +735,13 @@ const FranchisePage = () => {
                                     active
                                       ? "dark:bg-dark-600 text-primary-600 bg-gray-50 dark:text-white"
                                       : "dark:text-dark-200 text-gray-700"
-                                  } flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium`}
+                                  } flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium`}
                                 >
                                   <PencilIcon className="size-4" /> Edit
                                 </button>
                               )}
                             </MenuItem>
-                            <MenuItem>
+                            {/* <MenuItem>
                               {({ active }) => (
                                 <button
                                   onClick={() => handleDelete(item.id)}
@@ -744,7 +754,7 @@ const FranchisePage = () => {
                                   <TrashIcon className="size-4" /> Delete
                                 </button>
                               )}
-                            </MenuItem>
+                            </MenuItem> */}
                           </MenuItems>
                         </Transition>
                       </Menu>
@@ -1032,19 +1042,83 @@ const FranchisePage = () => {
                             </span>
                           )}
                         </label>
-                        <Input
-                          type="password"
-                          placeholder={
-                            editId === null
-                              ? "Enter password"
-                              : "New password (optional)"
-                          }
-                          value={formData.password}
-                          onChange={(e) => setField("password", e.target.value)}
-                        />
+
+                        <div className="relative">
+                          <LockClosedIcon className="pointer-events-none absolute top-1/2 left-3 size-4.5 -translate-y-1/2 text-gray-400" />
+                          <Input
+                            type={showPassword ? "text" : "password"}
+                            autoComplete="new-password"
+                            placeholder={
+                              editId === null
+                                ? "Enter password"
+                                : "New password (optional)"
+                            }
+                            value={formData.password}
+                            onChange={(e) =>
+                              setField("password", e.target.value)
+                            }
+                            className="pr-10 pl-10"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowPassword((prev) => !prev)}
+                            className="absolute top-1/2 right-3 -translate-y-1/2 cursor-pointer text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                            tabIndex={-1}
+                          >
+                            {showPassword ? (
+                              <EyeSlashIcon className="size-4.5" />
+                            ) : (
+                              <EyeIcon className="size-4.5" />
+                            )}
+                          </button>
+                        </div>
+
                         {errors.password && (
                           <span className="text-xs text-orange-500">
                             {errors.password}
+                          </span>
+                        )}
+                      </div>
+
+                      <div>
+                        <label className={labelClass}>
+                          Confirm Password{" "}
+                          {editId === null && (
+                            <span className="text-red-500">*</span>
+                          )}
+                        </label>
+
+                        <div className="relative">
+                          <LockClosedIcon className="pointer-events-none absolute top-1/2 left-3 size-4.5 -translate-y-1/2 text-gray-400" />
+                          <Input
+                            type={showConfirmPassword ? "text" : "password"}
+                            autoComplete="new-password"
+                            placeholder="Re-enter password"
+                            value={formData.confirmPassword}
+                            onChange={(e) =>
+                              setField("confirmPassword", e.target.value)
+                            }
+                            className="pr-10 pl-10"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setShowConfirmPassword((prev) => !prev)
+                            }
+                            className="absolute top-1/2 right-3 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer"
+                            tabIndex={-1}
+                          >
+                            {showConfirmPassword ? (
+                              <EyeSlashIcon className="size-4.5" />
+                            ) : (
+                              <EyeIcon className="size-4.5" />
+                            )}
+                          </button>
+                        </div>
+
+                        {errors.confirmPassword && (
+                          <span className="text-xs text-orange-500">
+                            {errors.confirmPassword}
                           </span>
                         )}
                       </div>

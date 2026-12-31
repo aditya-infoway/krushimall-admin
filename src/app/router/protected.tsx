@@ -66,6 +66,13 @@ const protectedRoutes: RouteObject = {
                   .default,
               }),
             },
+            {
+              path: "vendorAdmin",
+              lazy: async () => ({
+                Component: (await import("@/app/pages/dashboards/vendorAdmin"))
+                  .default,
+              }),
+            },
           ],
         },
         {
